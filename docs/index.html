@@ -1,0 +1,676 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#080a12">
+  <title>Hangman Pro | Word Guessing Challenge</title>
+  <style>
+    @import url('data:text/css,');
+    :root {
+      color-scheme: dark;
+      --page: #080a12;
+      --panel: #10131e;
+      --panel-raised: #151927;
+      --line: #252a3b;
+      --muted: #8d94a9;
+      --text: #f3f5ff;
+      --purple: #a68aff;
+      --cyan: #66e4ed;
+      --green: #6de0ad;
+      --amber: #ffc96a;
+      --red: #ff758c;
+      --font: "Trebuchet MS", "Segoe UI", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-width: 320px;
+      min-height: 100vh;
+      background: radial-gradient(ellipse at 63% -20%, #282044 0, transparent 38%),
+        radial-gradient(ellipse at 100% 80%, #10242c 0, transparent 34%), var(--page);
+      color: var(--text);
+      font: 14px/1.45 var(--font);
+    }
+    button, input, select { font: inherit; }
+    button { color: inherit; }
+    button:focus-visible, input:focus-visible, select:focus-visible {
+      outline: 2px solid var(--cyan);
+      outline-offset: 3px;
+    }
+    .app-shell { display: grid; grid-template-columns: 228px minmax(0, 1fr); min-height: 100vh; }
+    .sidebar {
+      position: sticky; top: 0; height: 100vh; padding: 27px 17px 20px;
+      display: flex; flex-direction: column; border-right: 1px solid #ffffff0c;
+      background: #090b13b8; backdrop-filter: blur(18px);
+    }
+    .brand { display: flex; align-items: center; gap: 12px; padding: 2px 9px 35px; }
+    .brand-mark {
+      width: 36px; height: 36px; display: grid; place-items: center; border-radius: 11px;
+      color: #080a12; background: linear-gradient(145deg, var(--cyan), #8aa8ff 60%, var(--purple));
+      box-shadow: 0 0 24px #78dff138;
+    }
+    .brand-mark svg { width: 20px; height: 20px; }
+    .brand-name { font-size: 13px; font-weight: 800; letter-spacing: 1.5px; }
+    .brand-name span { display: block; margin-top: 2px; color: var(--muted); font-size: 9px; letter-spacing: 2.4px; }
+    .nav-label { padding: 0 11px 9px; color: #697087; font-size: 9px; font-weight: 800; letter-spacing: 1.7px; text-transform: uppercase; }
+    .nav-list { display: grid; gap: 5px; }
+    .nav-item {
+      display: flex; align-items: center; gap: 12px; width: 100%; padding: 11px 12px;
+      border: 1px solid transparent; border-radius: 8px; background: transparent; color: #a8aec0;
+      text-align: left; cursor: pointer; transition: .2s ease;
+    }
+    .nav-item svg { width: 17px; height: 17px; color: #858da3; }
+    .nav-item:hover { background: #ffffff08; color: var(--text); }
+    .nav-item.active { border-color: #9c83ff24; background: linear-gradient(100deg, #9b7aff20, #9b7aff08); color: #d7ceff; }
+    .nav-item.active svg { color: var(--purple); }
+    .nav-count { margin-left: auto; color: #72798f; font-size: 11px; }
+    .sidebar-bottom { margin-top: auto; }
+    .sidebar-note { padding: 15px; border: 1px solid #ffffff0e; border-radius: 9px; background: #ffffff04; }
+    .sidebar-note .live-dot { display: inline-block; width: 6px; height: 6px; margin-right: 7px; border-radius: 50%; background: var(--green); box-shadow: 0 0 10px #6de0ad8a; }
+    .sidebar-note strong { font-size: 11px; }
+    .sidebar-note p { margin: 6px 0 0; color: var(--muted); font-size: 10px; }
+    .side-footer { padding: 16px 8px 0; color: #626a80; font-size: 10px; }
+    .main { width: min(1540px, 100%); margin: 0 auto; padding: 29px clamp(19px, 3vw, 46px) 36px; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 18px; margin-bottom: 27px; }
+    .eyebrow { margin-bottom: 5px; color: var(--cyan); font-size: 9px; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; }
+    h1 { margin: 0; font-size: clamp(24px, 2.3vw, 31px); line-height: 1.15; letter-spacing: .3px; }
+    .subtitle { margin: 6px 0 0; color: var(--muted); font-size: 12px; }
+    .top-actions { display: flex; align-items: center; gap: 10px; }
+    .icon-button, .outline-button, .primary-button, .hint-button {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px; border-radius: 7px;
+      cursor: pointer; transition: transform .18s ease, border-color .18s ease, background .18s ease;
+    }
+    .icon-button { width: 38px; height: 38px; border: 1px solid var(--line); background: #111521; color: #b7bed1; }
+    .icon-button:hover, .outline-button:hover { border-color: #7772ac; background: #1b2030; }
+    .icon-button svg { width: 16px; height: 16px; }
+    .user-chip { display: flex; align-items: center; gap: 9px; padding-left: 9px; border-left: 1px solid var(--line); }
+    .avatar { display: grid; place-items: center; width: 34px; height: 34px; border: 1px solid #a68aff54; border-radius: 50%; background: #a68aff19; color: #d5c8ff; font-weight: 800; }
+    .user-meta { min-width: 80px; }
+    .user-meta strong { display: block; max-width: 140px; overflow: hidden; font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
+    .user-meta span { color: var(--muted); font-size: 10px; }
+    .view { display: none; animation: view-in .35s ease both; }
+    .view.active { display: block; }
+    @keyframes view-in { from { opacity: 0; transform: translateY(7px); } to { opacity: 1; transform: translateY(0); } }
+    .dashboard-grid { display: grid; grid-template-columns: minmax(0, 1fr) 285px; gap: 18px; align-items: start; }
+    .panel { border: 1px solid var(--line); border-radius: 10px; background: linear-gradient(145deg, #121622f5, #10131cf5); box-shadow: 0 14px 36px #00000018; }
+    .game-panel { overflow: hidden; }
+    .panel-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 17px 20px; border-bottom: 1px solid var(--line); }
+    .panel-heading h2, .section-heading h2 { margin: 0; font-size: 13px; font-weight: 700; }
+    .panel-heading p { margin: 3px 0 0; color: var(--muted); font-size: 10px; }
+    .round-pill { display: inline-flex; align-items: center; gap: 7px; padding: 6px 9px; border: 1px solid #66e4ed2b; border-radius: 20px; color: var(--cyan); font-size: 9px; font-weight: 800; letter-spacing: .8px; text-transform: uppercase; }
+    .round-pill:before { width: 5px; height: 5px; border-radius: 50%; background: currentColor; content: ""; box-shadow: 0 0 8px currentColor; }
+    .game-stage { display: grid; grid-template-columns: minmax(205px, .75fr) minmax(0, 1.25fr); gap: 15px; padding: 21px 20px 17px; }
+    .hangman-frame {
+      position: relative; display: grid; min-height: 247px; place-items: center; overflow: hidden;
+      border: 1px solid #242b3d; border-radius: 8px;
+      background: radial-gradient(ellipse at 50% 70%, #24234642, transparent 57%), #0b0e17;
+    }
+    .hangman-frame:after { position: absolute; right: 0; bottom: 0; left: 0; height: 1px; background: linear-gradient(90deg, transparent, #66e4ed44, #a68aff55, transparent); content: ""; }
+    .hangman-svg { width: min(240px, 90%); height: 215px; overflow: visible; }
+    .gallows { fill: none; stroke: #586078; stroke-linecap: round; stroke-width: 3; }
+    .gallows-glow { fill: none; stroke: #a68aff; stroke-linecap: round; stroke-width: 1; opacity: .3; }
+    .person-part { fill: none; stroke: var(--cyan); stroke-linecap: round; stroke-linejoin: round; stroke-width: 3; filter: drop-shadow(0 0 4px #66e4ed6c); opacity: 0; stroke-dasharray: 100; stroke-dashoffset: 100; transition: opacity .25s ease; }
+    .person-part.shown { opacity: 1; stroke-dashoffset: 0; animation: draw .5s ease forwards; }
+    @keyframes draw { to { stroke-dashoffset: 0; } }
+    .mistakes-label { position: absolute; bottom: 12px; display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 10px; }
+    .mistakes-label strong { color: var(--text); font-size: 11px; }
+    .puzzle-area { display: flex; min-width: 0; flex-direction: column; justify-content: center; padding: 7px 8px 4px; }
+    .puzzle-overline { color: var(--muted); font-size: 10px; text-align: center; }
+    .category-name { color: var(--purple); font-weight: 700; }
+    .word-display { display: flex; flex-wrap: wrap; justify-content: center; gap: clamp(5px, .9vw, 11px); margin: 22px 0 17px; }
+    .letter-slot { display: grid; width: clamp(23px, 3vw, 34px); height: 42px; place-items: center; border-bottom: 2px solid #485067; color: var(--text); font-size: clamp(18px, 2.2vw, 24px); font-weight: 800; text-transform: uppercase; transition: color .25s ease, border-color .25s ease; }
+    .letter-slot.revealed { border-color: var(--cyan); color: var(--cyan); animation: pop .24s ease; }
+    @keyframes pop { 50% { transform: translateY(-4px) scale(1.08); } }
+    .word-status { min-height: 18px; color: var(--muted); font-size: 10px; text-align: center; }
+    .word-status .accent { color: var(--green); }
+    .difficulty-row { display: flex; justify-content: center; gap: 6px; margin: 16px 0 10px; }
+    .difficulty-button { padding: 6px 11px; border: 1px solid transparent; border-radius: 6px; background: #ffffff05; color: #8d94a9; font-size: 10px; cursor: pointer; transition: .2s ease; }
+    .difficulty-button:hover { color: var(--text); }
+    .difficulty-button.active { border-color: #a68aff48; background: #a68aff17; color: #d4caff; }
+    .setup-row { display: flex; align-items: center; justify-content: center; gap: 7px; margin-bottom: 10px; }
+    .setup-row label { color: #7e869a; font-size: 10px; }
+    select, .name-input { min-width: 0; border: 1px solid #2b3143; border-radius: 6px; background: #0e111a; color: #dce1f0; }
+    select { padding: 6px 25px 6px 9px; font-size: 10px; }
+    .keyboard { display: grid; grid-template-columns: repeat(7, minmax(27px, 1fr)); gap: 6px; max-width: 405px; margin: 5px auto 0; }
+    .key-button { aspect-ratio: 1.16; min-width: 0; border: 1px solid #2b3142; border-radius: 6px; background: linear-gradient(180deg, #1a1e2b, #131722); color: #c4c9d8; font-size: 11px; font-weight: 800; cursor: pointer; transition: transform .16s ease, border .16s ease, background .16s ease; }
+    .key-button:hover:not(:disabled) { transform: translateY(-2px); border-color: #8c79cb; background: #242135; color: white; }
+    .key-button:disabled { cursor: default; opacity: .42; }
+    .key-button.correct { border-color: #49b98c80; background: #15362f; color: var(--green); opacity: .9; }
+    .key-button.incorrect { border-color: #b54d6380; background: #351c28; color: var(--red); opacity: .85; }
+    .panel-footer { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 13px 20px; border-top: 1px solid var(--line); color: var(--muted); font-size: 10px; }
+    .footer-hint { display: flex; align-items: center; gap: 6px; }
+    .footer-hint kbd { padding: 2px 5px; border: 1px solid #353b4d; border-radius: 4px; background: #171b27; color: #c9cde0; font: inherit; }
+    .hint-button { padding: 8px 11px; border: 1px solid #a68aff4d; background: #a68aff12; color: #d4caff; font-size: 10px; font-weight: 700; }
+    .hint-button:hover:not(:disabled) { transform: translateY(-1px); border-color: var(--purple); background: #a68aff22; }
+    .hint-button:disabled { cursor: default; opacity: .45; }
+    .hint-button svg { width: 14px; height: 14px; }
+    .side-stack { display: grid; gap: 14px; }
+    .player-panel { padding: 16px; }
+    .player-panel-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 13px; }
+    .player-panel-top h2 { margin: 0; font-size: 12px; }
+    .edit-link { border: 0; background: none; color: var(--cyan); font-size: 10px; cursor: pointer; }
+    .username-form { display: flex; gap: 6px; }
+    .name-input { flex: 1; width: 40px; padding: 8px 9px; font-size: 10px; }
+    .save-name { width: 34px; height: 34px; border: 1px solid #66e4ed42; border-radius: 6px; background: #66e4ed12; color: var(--cyan); cursor: pointer; }
+    .save-name svg { width: 14px; height: 14px; }
+    .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .stat-cell { padding: 11px 10px; border: 1px solid #ffffff0b; border-radius: 7px; background: #ffffff04; }
+    .stat-cell span { display: block; color: var(--muted); font-size: 9px; }
+    .stat-cell strong { display: block; margin-top: 4px; font-size: 19px; line-height: 1; }
+    .stat-cell strong.cyan { color: var(--cyan); }
+    .stat-cell strong.purple { color: var(--purple); }
+    .stat-cell strong.green { color: var(--green); }
+    .leaderboard-panel { padding: 16px; }
+    .section-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+    .text-button { padding: 0; border: 0; background: none; color: var(--cyan); font-size: 9px; cursor: pointer; }
+    .leader-list { display: grid; gap: 3px; }
+    .leader-row { display: grid; grid-template-columns: 20px 1fr auto; align-items: center; gap: 7px; min-height: 31px; border-bottom: 1px solid #ffffff08; }
+    .leader-row:last-child { border-bottom: 0; }
+    .rank { color: #737b91; font-size: 9px; text-align: center; }
+    .rank.gold { color: var(--amber); }
+    .leader-name { overflow: hidden; color: #c4c9d7; font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
+    .leader-score { color: #9ca5ba; font-size: 10px; font-variant-numeric: tabular-nums; }
+    .tag { padding: 3px 6px; border-radius: 4px; background: #a68aff12; color: #b8a5ff; font-size: 9px; }
+    .streak-strip { display: flex; align-items: center; justify-content: space-between; margin-top: 14px; padding: 10px 11px; border: 1px solid #ffc96a24; border-radius: 7px; background: #ffc96a08; }
+    .streak-strip span { color: #aaa294; font-size: 9px; }
+    .streak-strip strong { color: var(--amber); font-size: 12px; }
+    .page-panel { padding: clamp(18px, 3vw, 30px); }
+    .page-panel .section-heading { margin-bottom: 20px; }
+    .page-panel .section-heading h2 { font-size: 16px; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; text-align: left; }
+    th { padding: 11px 12px; border-bottom: 1px solid var(--line); color: #7d859a; font-size: 9px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; }
+    td { padding: 14px 12px; border-bottom: 1px solid #ffffff09; color: #c7ccda; font-size: 11px; }
+    tr:last-child td { border-bottom: 0; }
+    .table-player { display: flex; align-items: center; gap: 10px; }
+    .mini-avatar { display: grid; width: 28px; height: 28px; place-items: center; border-radius: 8px; background: #a68aff15; color: #bdadff; font-size: 10px; font-weight: 800; }
+    .score-cell { color: var(--cyan); font-variant-numeric: tabular-nums; }
+    .stats-overview { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 22px; }
+    .overview-cell { padding: 17px; border: 1px solid var(--line); border-radius: 8px; background: #ffffff04; }
+    .overview-cell span { display: block; color: var(--muted); font-size: 10px; }
+    .overview-cell strong { display: block; margin-top: 8px; font-size: 25px; }
+    .progress-block { max-width: 660px; margin-top: 22px; }
+    .progress-label { display: flex; justify-content: space-between; margin-bottom: 8px; color: #b7bdcd; font-size: 10px; }
+    .progress-track { height: 7px; overflow: hidden; border-radius: 5px; background: #292e3e; }
+    .progress-fill { width: 0; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--purple), var(--cyan)); transition: width .5s ease; }
+    .reset-row { display: flex; align-items: center; justify-content: space-between; gap: 15px; max-width: 660px; margin-top: 30px; padding-top: 18px; border-top: 1px solid var(--line); }
+    .reset-row p { margin: 0; color: var(--muted); font-size: 10px; }
+    .outline-button { padding: 8px 11px; border: 1px solid #3a4052; background: #ffffff05; color: #c5cada; font-size: 10px; }
+    .toast { position: fixed; z-index: 20; right: 24px; bottom: 24px; max-width: min(350px, calc(100vw - 32px)); padding: 11px 15px; transform: translateY(14px); border: 1px solid #66e4ed48; border-radius: 7px; background: #111824; color: #dfeaf1; box-shadow: 0 10px 30px #0008; opacity: 0; pointer-events: none; transition: .22s ease; }
+    .toast.visible { transform: translateY(0); opacity: 1; }
+    .modal-backdrop { position: fixed; z-index: 30; inset: 0; display: none; place-items: center; padding: 20px; background: #05070dc9; backdrop-filter: blur(8px); }
+    .modal-backdrop.open { display: grid; animation: fade-in .2s ease; }
+    @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+    .result-modal { width: min(420px, 100%); padding: 28px; border: 1px solid #383d52; border-radius: 12px; background: radial-gradient(ellipse at 50% -10%, #765d9d30, transparent 55%), #121622; text-align: center; box-shadow: 0 20px 80px #0009; animation: modal-in .3s cubic-bezier(.2,.8,.2,1) both; }
+    @keyframes modal-in { from { transform: translateY(12px) scale(.97); } to { transform: translateY(0) scale(1); } }
+    .result-symbol { display: grid; width: 56px; height: 56px; margin: 0 auto 15px; place-items: center; border: 1px solid #6de0ad4a; border-radius: 50%; background: #6de0ad12; color: var(--green); font-size: 22px; }
+    .result-symbol.loss { border-color: #ff758c4a; background: #ff758c12; color: var(--red); }
+    .result-modal h2 { margin: 0; font-size: 23px; }
+    .result-modal p { margin: 8px 0 20px; color: var(--muted); font-size: 12px; }
+    .result-word { color: var(--cyan); font-weight: 800; letter-spacing: 2px; text-transform: uppercase; }
+    .result-score { margin-bottom: 19px; color: var(--purple); font-size: 25px; font-weight: 800; }
+    .result-score span { color: var(--muted); font-size: 10px; font-weight: 500; }
+    .modal-actions { display: flex; justify-content: center; gap: 8px; }
+    .primary-button { min-height: 38px; padding: 0 15px; border: 1px solid #66e4ed; background: linear-gradient(110deg, #55d9e3, #91dfe4); color: #071116; font-size: 11px; font-weight: 800; box-shadow: 0 0 22px #66e4ed22; }
+    .primary-button:hover { transform: translateY(-1px); filter: brightness(1.08); }
+    .modal-actions .outline-button { min-height: 38px; }
+    @media (max-width: 1060px) {
+      .app-shell { grid-template-columns: 190px minmax(0, 1fr); }
+      .dashboard-grid { grid-template-columns: minmax(0, 1fr) 250px; gap: 12px; }
+      .game-stage { grid-template-columns: minmax(170px, .7fr) minmax(0, 1.3fr); gap: 8px; padding-right: 14px; padding-left: 14px; }
+      .keyboard { gap: 4px; }
+    }
+    @media (max-width: 800px) {
+      .app-shell { display: block; padding-bottom: 70px; }
+      .sidebar { position: fixed; z-index: 10; top: auto; right: 0; bottom: 0; left: 0; width: auto; height: 62px; padding: 5px 12px; border-top: 1px solid #ffffff12; border-right: 0; background: #0b0d16ee; }
+      .brand, .nav-label, .sidebar-bottom { display: none; }
+      .nav-list { display: flex; justify-content: space-around; gap: 3px; }
+      .nav-item { width: auto; min-width: 85px; flex-direction: column; gap: 3px; padding: 5px 12px; font-size: 9px; text-align: center; }
+      .nav-item svg { width: 17px; height: 17px; }
+      .nav-count { display: none; }
+      .main { padding-top: 22px; }
+      .dashboard-grid { grid-template-columns: minmax(0, 1fr); }
+      .side-stack { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .stats-overview { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 560px) {
+      .main { padding: 17px 12px 25px; }
+      .topbar { align-items: flex-start; margin-bottom: 19px; }
+      .top-actions { gap: 6px; }
+      .user-meta { display: none; }
+      .user-chip { padding-left: 7px; }
+      .icon-button { width: 34px; height: 34px; }
+      .subtitle { max-width: 205px; font-size: 10px; }
+      .game-stage { grid-template-columns: 1fr; padding: 12px; }
+      .hangman-frame { min-height: 195px; }
+      .hangman-svg { height: 170px; }
+      .puzzle-area { padding: 9px 3px 3px; }
+      .word-display { margin: 15px 0 10px; }
+      .letter-slot { width: 26px; height: 35px; }
+      .difficulty-row { margin: 10px 0 8px; }
+      .keyboard { max-width: 370px; gap: 5px; }
+      .key-button { aspect-ratio: 1.08; font-size: 10px; }
+      .panel-heading, .panel-footer { padding-right: 13px; padding-left: 13px; }
+      .side-stack { grid-template-columns: 1fr; }
+      .overview-cell { padding: 13px; }
+      .overview-cell strong { font-size: 21px; }
+      .page-panel { padding: 16px 12px; }
+      th, td { padding-right: 8px; padding-left: 8px; }
+      .footer-hint { font-size: 9px; }
+    }
+    @media (prefers-reduced-motion: reduce) { *, *:before, *:after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Main navigation">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M5 19V5h2v12h12v2H5Z" fill="currentColor"/><path d="M9 8h7M16 8v3m-7 1v5m7-5v5m-7-5 3.5-2 3.5 2" stroke="#10131e" stroke-width="1.6" stroke-linecap="round"/></svg></div>
+        <div class="brand-name">HANGMAN PRO<span>WORD ARENA</span></div>
+      </div>
+      <div class="nav-label">Workspace</div>
+      <nav class="nav-list">
+        <button class="nav-item active" data-view="game" aria-current="page"><svg viewBox="0 0 24 24" fill="none"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4h13A1.5 1.5 0 0 1 20 5.5v13a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18.5v-13Z" stroke="currentColor" stroke-width="1.6"/><path d="M8 9h8M8 12h8m-8 3h5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>Game<span class="nav-count">01</span></button>
+        <button class="nav-item" data-view="leaderboard"><svg viewBox="0 0 24 24" fill="none"><path d="M8 4h8v4a4 4 0 0 1-8 0V4Zm0 2H5v2a4 4 0 0 0 4 4m7-6h3v2a4 4 0 0 1-4 4m-3 0v5m-4 3h8m-7-3h6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Leaderboard</button>
+        <button class="nav-item" data-view="statistics"><svg viewBox="0 0 24 24" fill="none"><path d="M5 19V11m7 8V5m7 14v-6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M3 19h18" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>Statistics</button>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="sidebar-note"><span class="live-dot"></span><strong>ARENA ONLINE</strong><p>Ready when you are. Make every guess count.</p></div>
+        <div class="side-footer">HANGMAN PRO <span id="year"></span> &middot; LOCAL DEMO</div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div><div class="eyebrow">The word arena</div><h1>HANGMAN PRO</h1><p class="subtitle">The Ultimate Word Guessing Challenge.</p></div>
+        <div class="top-actions">
+          <button class="icon-button" id="sound-toggle" type="button" title="Toggle sound" aria-label="Toggle sound" aria-pressed="false"><svg id="sound-icon" viewBox="0 0 24 24" fill="none"><path d="M4 10v4h4l5 4V6l-5 4H4Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M17 9a5 5 0 0 1 0 6m2-8a8 8 0 0 1 0 10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
+          <div class="user-chip"><div class="avatar" id="top-avatar">P</div><div class="user-meta"><strong id="top-username">Player One</strong><span>Word hunter</span></div></div>
+        </div>
+      </header>
+
+      <section class="view active" id="view-game" aria-label="Game">
+        <div class="dashboard-grid">
+          <section class="panel game-panel" aria-label="Hangman game">
+            <div class="panel-heading"><div><h2>Current challenge</h2><p>Find the word before your chances run out.</p></div><div class="round-pill" id="round-state">In progress</div></div>
+            <div class="game-stage">
+              <div class="hangman-frame">
+                <svg class="hangman-svg" viewBox="0 0 220 205" role="img" aria-label="Hangman drawing showing incorrect guesses">
+                  <g class="gallows-glow"><path d="M38 182h142M67 182V24h88v20"/></g>
+                  <g class="gallows"><path d="M38 182h142M67 182V24h88v20"/></g>
+                  <circle class="person-part" data-part="0" cx="155" cy="62" r="18"/>
+                  <path class="person-part" data-part="1" d="M155 81v47"/>
+                  <path class="person-part" data-part="2" d="m155 94-24 19"/>
+                  <path class="person-part" data-part="3" d="m155 94 24 19"/>
+                  <path class="person-part" data-part="4" d="m155 127-22 28"/>
+                  <path class="person-part" data-part="5" d="m155 127 22 28"/>
+                </svg>
+                <div class="mistakes-label">MISSES <strong id="miss-count">0 / 6</strong></div>
+              </div>
+              <div class="puzzle-area">
+                <div class="puzzle-overline">CATEGORY <span class="category-name" id="category-label">Loading</span></div>
+                <div class="word-display" id="word-display" aria-label="Hidden word"></div>
+                <div class="word-status" id="word-status" aria-live="polite">Choose a letter to begin.</div>
+                <div class="difficulty-row" role="group" aria-label="Difficulty">
+                  <button class="difficulty-button active" data-difficulty="easy" type="button">Easy</button>
+                  <button class="difficulty-button" data-difficulty="medium" type="button">Medium</button>
+                  <button class="difficulty-button" data-difficulty="hard" type="button">Hard</button>
+                </div>
+                <div class="setup-row"><label for="category-select">WORD SET</label><select id="category-select" aria-label="Word category"><option value="Random">Random category</option><option>Animals</option><option>Food</option><option>Nature</option><option>Science</option><option>Places</option><option>Music</option><option>Objects</option><option>Travel</option></select></div>
+                <div class="keyboard" id="keyboard" aria-label="Letter keyboard"></div>
+              </div>
+            </div>
+            <div class="panel-footer"><span class="footer-hint">Keyboard ready <kbd>A-Z</kbd><span>or tap a letter</span></span><button class="hint-button" id="hint-button" type="button"><svg viewBox="0 0 24 24" fill="none"><path d="M9 18h6m-5 3h4m-2-19a7 7 0 0 0-4 12.75c.6.4 1 1.05 1 1.75h6c0-.7.4-1.35 1-1.75A7 7 0 0 0 12 2Z" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="hint-label">Use hint (2)</span></button></div>
+          </section>
+
+          <aside class="side-stack">
+            <section class="panel player-panel">
+              <div class="player-panel-top"><h2>Player profile</h2><button class="edit-link" id="edit-name" type="button">Edit name</button></div>
+              <form class="username-form" id="username-form"><input class="name-input" id="username-input" maxlength="18" aria-label="Player username" placeholder="Enter username"><button class="save-name" type="submit" title="Save username" aria-label="Save username"><svg viewBox="0 0 24 24" fill="none"><path d="m5 12 4 4L19 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></form>
+            </section>
+            <section class="panel player-panel">
+              <div class="section-heading"><h2>Session stats</h2><span class="tag">LIVE</span></div>
+              <div class="stats-grid">
+                <div class="stat-cell"><span>Best score</span><strong class="cyan" id="best-score">0</strong></div>
+                <div class="stat-cell"><span>Games played</span><strong id="games-played">0</strong></div>
+                <div class="stat-cell"><span>Win rate</span><strong class="green" id="win-rate">0%</strong></div>
+                <div class="stat-cell"><span>Best streak</span><strong class="purple" id="best-streak">0</strong></div>
+              </div>
+            </section>
+            <section class="panel leaderboard-panel">
+              <div class="section-heading"><h2>Top players</h2><button class="text-button" data-go="leaderboard" type="button">View all &rarr;</button></div>
+              <div class="leader-list" id="leader-preview"></div>
+              <div class="streak-strip"><span>Current winning streak</span><strong id="current-streak">0 &#x2726;</strong></div>
+            </section>
+          </aside>
+        </div>
+      </section>
+
+      <section class="view" id="view-leaderboard" aria-label="Leaderboard">
+        <section class="panel page-panel"><div class="section-heading"><div><div class="eyebrow">Hall of fame</div><h2>Leaderboard</h2></div><span class="tag">DEMO SCORES</span></div>
+          <div class="table-wrap"><table><thead><tr><th>Rank</th><th>Player</th><th>Best score</th><th>Games</th><th>Win rate</th></tr></thead><tbody id="leader-table"></tbody></table></div>
+        </section>
+      </section>
+
+      <section class="view" id="view-statistics" aria-label="Player statistics">
+        <section class="panel page-panel"><div class="section-heading"><div><div class="eyebrow">Your progress</div><h2>Player statistics</h2></div><span class="tag" id="stats-player-tag">PLAYER</span></div>
+          <div class="stats-overview">
+            <div class="overview-cell"><span>Total score</span><strong class="cyan" id="total-score">0</strong></div>
+            <div class="overview-cell"><span>Games played</span><strong id="total-games">0</strong></div>
+            <div class="overview-cell"><span>Words solved</span><strong class="green" id="total-wins">0</strong></div>
+            <div class="overview-cell"><span>Best streak</span><strong class="purple" id="stats-streak">0</strong></div>
+          </div>
+          <div class="progress-block"><div class="progress-label"><span>Win rate</span><strong id="stats-win-rate">0%</strong></div><div class="progress-track"><div class="progress-fill" id="win-progress"></div></div></div>
+          <div class="reset-row"><p>Reset your local demo progress and scores.</p><button class="outline-button" id="reset-stats" type="button">Reset statistics</button></div>
+        </section>
+      </section>
+    </main>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <div class="modal-backdrop" id="result-backdrop" role="dialog" aria-modal="true" aria-labelledby="result-title">
+    <div class="result-modal"><div class="result-symbol" id="result-symbol">&#10003;</div><h2 id="result-title">Excellent work!</h2><p id="result-copy"></p><div class="result-score" id="result-score">0 <span>POINTS EARNED</span></div><div class="modal-actions"><button class="primary-button" id="play-again" type="button">Play again</button><button class="outline-button" id="close-result" type="button">Back to game</button></div></div>
+  </div>
+
+  <script>
+    (() => {
+      "use strict";
+      const wordBank = {
+        Animals: [
+          { word: "otter", clue: "A playful swimmer that cracks shells with stones." }, { word: "falcon", clue: "A swift bird of prey known for its dive." },
+          { word: "penguin", clue: "A flightless bird with a tuxedo-like coat." }, { word: "chameleon", clue: "A color-changing lizard with a long tongue." },
+          { word: "meerkat", clue: "A small mammal that stands guard in the desert." }, { word: "jaguar", clue: "A spotted big cat native to the Americas." }
+        ],
+        Food: [
+          { word: "mango", clue: "A sweet tropical fruit with a large stone." }, { word: "noodles", clue: "Long strands made from dough, served in a bowl." },
+          { word: "pancake", clue: "A flat breakfast favorite cooked on a griddle." }, { word: "saffron", clue: "A prized crimson spice from a delicate flower." },
+          { word: "blueberry", clue: "A small indigo fruit often found in muffins." }, { word: "tortilla", clue: "A thin flatbread used to wrap a filling." }
+        ],
+        Nature: [
+          { word: "river", clue: "A natural stream of flowing water." }, { word: "glacier", clue: "A slow-moving mass of ancient ice." },
+          { word: "volcano", clue: "A mountain that can release lava and ash." }, { word: "rainforest", clue: "A lush ecosystem with exceptionally high rainfall." },
+          { word: "meadow", clue: "An open field of grass and wildflowers." }, { word: "waterfall", clue: "Water plunging over a steep edge." }
+        ],
+        Science: [
+          { word: "atom", clue: "The smallest unit of an element." }, { word: "neutron", clue: "A particle found in an atom's nucleus." },
+          { word: "gravity", clue: "The force that pulls objects toward one another." }, { word: "molecule", clue: "Two or more atoms bonded together." },
+          { word: "telescope", clue: "An instrument for viewing distant objects in space." }, { word: "quantum", clue: "A discrete amount in the world of physics." }
+        ],
+        Places: [
+          { word: "oslo", clue: "The capital city of Norway." }, { word: "lisbon", clue: "Portugal's coastal capital, known for its trams." },
+          { word: "istanbul", clue: "A city spanning two continents." }, { word: "sydney", clue: "An Australian city famous for its harbor opera house." },
+          { word: "kyoto", clue: "A Japanese city known for its temples and gardens." }, { word: "reykjavik", clue: "The capital of Iceland." }
+        ],
+        Music: [
+          { word: "piano", clue: "A keyboard instrument with strings and hammers." }, { word: "melody", clue: "A sequence of notes that forms a musical tune." },
+          { word: "guitar", clue: "A stringed instrument often played with a pick." }, { word: "trumpet", clue: "A bright brass instrument with three valves." },
+          { word: "harmony", clue: "Notes played together to enrich a melody." }, { word: "symphony", clue: "A large-scale composition for an orchestra." }
+        ],
+        Objects: [
+          { word: "compass", clue: "A tool that points toward magnetic north." }, { word: "lantern", clue: "A portable light with a protective frame." },
+          { word: "umbrella", clue: "A folding canopy for wet weather." }, { word: "hourglass", clue: "A timer that measures time with falling sand." },
+          { word: "backpack", clue: "A bag carried on your shoulders." }, { word: "binoculars", clue: "Twin lenses that bring distant views closer." }
+        ],
+        Travel: [
+          { word: "train", clue: "A long vehicle that runs on railway tracks." }, { word: "suitcase", clue: "A case for carrying clothes on a trip." },
+          { word: "passport", clue: "An official document for crossing borders." }, { word: "sailboat", clue: "A vessel propelled by wind in its sails." },
+          { word: "compass", clue: "A navigation tool for finding direction." }, { word: "airplane", clue: "A powered aircraft used for long-distance journeys." }
+        ]
+      };
+      const difficultySettings = {
+        easy: { hints: 2, base: 100, min: 4, max: 6 },
+        medium: { hints: 1, base: 175, min: 5, max: 8 },
+        hard: { hints: 1, base: 250, min: 7, max: 20 }
+      };
+      const demoPlayers = [
+        { name: "NovaByte", score: 1840, games: 12, rate: 83 },
+        { name: "CipherFox", score: 1625, games: 15, rate: 73 },
+        { name: "LunaWords", score: 1410, games: 11, rate: 72 },
+        { name: "PixelSage", score: 1180, games: 14, rate: 64 },
+        { name: "EchoRift", score: 990, games: 9, rate: 67 },
+        { name: "WordSmith", score: 875, games: 10, rate: 60 },
+        { name: "Starling", score: 720, games: 8, rate: 63 }
+      ];
+      const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
+      const storageKey = "hangman-pro-web-demo-v1";
+      const defaults = { username: "Player One", games: 0, wins: 0, totalScore: 0, bestScore: 0, streak: 0, bestStreak: 0 };
+      let profile = loadProfile();
+      let difficulty = "easy";
+      let answer = null;
+      let category = "";
+      let guessed = new Set();
+      let mistakes = 0;
+      let hintsUsed = 0;
+      let roundOver = false;
+      let soundEnabled = false;
+      let audioContext = null;
+      let toastTimer = 0;
+
+      const byId = (id) => document.getElementById(id);
+      const keyboard = byId("keyboard");
+      const nameInput = byId("username-input");
+      const wordDisplay = byId("word-display");
+      const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char]));
+
+      function loadProfile() {
+        try { return { ...defaults, ...JSON.parse(localStorage.getItem(storageKey) || "{}") }; }
+        catch { return { ...defaults }; }
+      }
+      function persist() { try { localStorage.setItem(storageKey, JSON.stringify(profile)); } catch { showToast("Progress will reset when this tab closes."); } }
+      function showToast(message) {
+        const toast = byId("toast");
+        toast.textContent = message;
+        toast.classList.add("visible");
+        window.clearTimeout(toastTimer);
+        toastTimer = window.setTimeout(() => toast.classList.remove("visible"), 2400);
+      }
+      function beep(frequency, duration = .09, type = "sine") {
+        if (!soundEnabled) return;
+        try {
+          audioContext ||= new (window.AudioContext || window.webkitAudioContext)();
+          const oscillator = audioContext.createOscillator();
+          const gain = audioContext.createGain();
+          oscillator.type = type;
+          oscillator.frequency.value = frequency;
+          gain.gain.setValueAtTime(.055, audioContext.currentTime);
+          gain.gain.exponentialRampToValueAtTime(.001, audioContext.currentTime + duration);
+          oscillator.connect(gain); gain.connect(audioContext.destination);
+          oscillator.start(); oscillator.stop(audioContext.currentTime + duration);
+        } catch { showToast("Audio is unavailable in this browser."); }
+      }
+      function saveProfile() { persist(); renderProfile(); renderLeaderboard(); }
+      function renderProfile() {
+        const rate = profile.games ? Math.round(profile.wins / profile.games * 100) : 0;
+        byId("top-username").textContent = profile.username;
+        byId("top-avatar").textContent = profile.username.charAt(0).toUpperCase() || "P";
+        nameInput.value = profile.username;
+        byId("best-score").textContent = profile.bestScore.toLocaleString();
+        byId("games-played").textContent = profile.games;
+        byId("win-rate").textContent = `${rate}%`;
+        byId("best-streak").textContent = profile.bestStreak;
+        byId("current-streak").innerHTML = `${profile.streak} &#x2726;`;
+        byId("total-score").textContent = profile.totalScore.toLocaleString();
+        byId("total-games").textContent = profile.games;
+        byId("total-wins").textContent = profile.wins;
+        byId("stats-streak").textContent = profile.bestStreak;
+        byId("stats-win-rate").textContent = `${rate}%`;
+        byId("win-progress").style.width = `${rate}%`;
+        byId("stats-player-tag").textContent = profile.username.toUpperCase();
+      }
+      function rankedPlayers() {
+        const players = [...demoPlayers];
+        const existing = players.findIndex((player) => player.name.toLowerCase() === profile.username.toLowerCase());
+        const playerRow = { name: profile.username, score: profile.bestScore, games: profile.games, rate: profile.games ? Math.round(profile.wins / profile.games * 100) : 0, isCurrent: true };
+        if (existing >= 0) players.splice(existing, 1);
+        if (profile.bestScore > 0) players.push(playerRow);
+        return players.sort((a, b) => b.score - a.score).slice(0, 10);
+      }
+      function renderLeaderboard() {
+        const players = rankedPlayers();
+        byId("leader-preview").innerHTML = players.slice(0, 5).map((player, index) => `<div class="leader-row"><span class="rank ${index === 0 ? "gold" : ""}">${String(index + 1).padStart(2, "0")}</span><span class="leader-name">${escapeHtml(player.name)}${player.isCurrent ? " <span class=\"tag\">YOU</span>" : ""}</span><span class="leader-score">${player.score.toLocaleString()}</span></div>`).join("");
+        byId("leader-table").innerHTML = players.map((player, index) => `<tr><td><span class="rank ${index === 0 ? "gold" : ""}">#${index + 1}</span></td><td><div class="table-player"><span class="mini-avatar">${escapeHtml(player.name.charAt(0).toUpperCase())}</span>${escapeHtml(player.name)}${player.isCurrent ? " <span class=\"tag\">YOU</span>" : ""}</div></td><td class="score-cell">${player.score.toLocaleString()}</td><td>${player.games}</td><td>${player.rate}%</td></tr>`).join("");
+      }
+      function chooseWord() {
+        const selected = byId("category-select").value;
+        const candidates = selected === "Random" ? Object.keys(wordBank) : [selected];
+        const setting = difficultySettings[difficulty];
+        const matching = candidates.flatMap((name) => wordBank[name].filter((entry) => entry.word.length >= setting.min && entry.word.length <= setting.max).map((entry) => ({ ...entry, category: name })));
+        const pool = matching.length ? matching : candidates.flatMap((name) => wordBank[name].map((entry) => ({ ...entry, category: name })));
+        return pool[Math.floor(Math.random() * pool.length)];
+      }
+      function startRound() {
+        answer = chooseWord();
+        category = answer.category;
+        guessed = new Set();
+        mistakes = 0;
+        hintsUsed = 0;
+        roundOver = false;
+        byId("category-label").textContent = category;
+        byId("miss-count").textContent = "0 / 6";
+        byId("round-state").textContent = "In progress";
+        byId("round-state").style.color = "";
+        byId("word-status").textContent = "Choose a letter to begin.";
+        byId("hint-label").textContent = `Use hint (${difficultySettings[difficulty].hints})`;
+        byId("hint-button").disabled = false;
+        document.querySelectorAll(".person-part").forEach((part) => part.classList.remove("shown"));
+        keyboard.innerHTML = alphabet.map((letter) => `<button class="key-button" type="button" data-letter="${letter}" aria-label="Guess ${letter}">${letter}</button>`).join("");
+        keyboard.querySelectorAll("button").forEach((button) => button.addEventListener("click", () => makeGuess(button.dataset.letter)));
+        renderWord();
+      }
+      function renderWord(revealAll = false) {
+        wordDisplay.innerHTML = [...answer.word].map((letter) => {
+          const revealed = revealAll || guessed.has(letter);
+          return `<span class="letter-slot ${revealed ? "revealed" : ""}" aria-label="${revealed ? letter : "hidden letter"}">${revealed ? letter : ""}</span>`;
+        }).join("");
+        wordDisplay.setAttribute("aria-label", revealAll ? `Word: ${answer.word}` : "Hidden word");
+      }
+      function makeGuess(letter) {
+        letter = letter.toLowerCase();
+        if (roundOver || guessed.has(letter)) return;
+        guessed.add(letter);
+        const button = keyboard.querySelector(`[data-letter="${letter.toUpperCase()}"]`);
+        if (button) {
+          button.disabled = true;
+          button.classList.add(answer.word.includes(letter.toLowerCase()) ? "correct" : "incorrect");
+        }
+        if (answer.word.includes(letter.toLowerCase())) {
+          byId("word-status").innerHTML = '<span class="accent">Nice one. Keep it going.</span>';
+          beep(620, .1);
+        } else {
+          mistakes += 1;
+          byId("miss-count").textContent = `${mistakes} / 6`;
+          const part = document.querySelector(`[data-part="${mistakes - 1}"]`);
+          if (part) part.classList.add("shown");
+          byId("word-status").textContent = "Not quite. Pick another letter.";
+          beep(180, .14, "triangle");
+        }
+        renderWord();
+        if ([...answer.word].every((character) => guessed.has(character))) finishRound(true);
+        else if (mistakes >= 6) finishRound(false);
+      }
+      function useHint() {
+        if (roundOver) return;
+        const allowance = difficultySettings[difficulty].hints;
+        if (hintsUsed >= allowance) { showToast("No hints left for this round."); return; }
+        const hidden = [...new Set([...answer.word].filter((letter) => !guessed.has(letter)))];
+        if (!hidden.length) return;
+        const letter = hidden[Math.floor(Math.random() * hidden.length)].toUpperCase();
+        hintsUsed += 1;
+        makeGuess(letter);
+        if (!roundOver) byId("word-status").innerHTML = `<span class="accent">Hint: ${escapeHtml(answer.clue)}</span>`;
+        const left = allowance - hintsUsed;
+        byId("hint-label").textContent = left ? `Use hint (${left})` : "No hints left";
+        byId("hint-button").disabled = left === 0 || roundOver;
+      }
+      function finishRound(won) {
+        roundOver = true;
+        const points = won ? Math.max(0, difficultySettings[difficulty].base + (6 - mistakes) * 15 - hintsUsed * 20) : 0;
+        profile.games += 1;
+        if (won) {
+          profile.wins += 1;
+          profile.streak += 1;
+          profile.bestStreak = Math.max(profile.bestStreak, profile.streak);
+          profile.totalScore += points;
+          profile.bestScore = Math.max(profile.bestScore, points);
+          byId("round-state").textContent = "Word solved";
+          byId("round-state").style.color = "var(--green)";
+          byId("word-status").innerHTML = '<span class="accent">Word solved. Beautifully played.</span>';
+          beep(740, .16); window.setTimeout(() => beep(990, .2), 110);
+        } else {
+          profile.streak = 0;
+          byId("round-state").textContent = "Round over";
+          byId("round-state").style.color = "var(--red)";
+          byId("word-status").textContent = "The word got away this time.";
+          renderWord(true);
+          beep(150, .3, "triangle");
+        }
+        byId("hint-button").disabled = true;
+        saveProfile();
+        const symbol = byId("result-symbol");
+        symbol.classList.toggle("loss", !won);
+        symbol.textContent = won ? "\u2713" : "\u2715";
+        byId("result-title").textContent = won ? "Word conquered" : "Game over";
+        byId("result-copy").innerHTML = won ? `You found <span class="result-word">${escapeHtml(answer.word)}</span> with ${mistakes} incorrect ${mistakes === 1 ? "guess" : "guesses"}.` : `The word was <span class="result-word">${escapeHtml(answer.word)}</span>. Your next round is waiting.`;
+        byId("result-score").innerHTML = `${points.toLocaleString()} <span>POINTS EARNED</span>`;
+        byId("result-backdrop").classList.add("open");
+        byId("play-again").focus();
+      }
+      function changeView(viewName) {
+        document.querySelectorAll(".nav-item").forEach((button) => {
+          const active = button.dataset.view === viewName;
+          button.classList.toggle("active", active);
+          if (active) button.setAttribute("aria-current", "page"); else button.removeAttribute("aria-current");
+        });
+        document.querySelectorAll(".view").forEach((view) => view.classList.toggle("active", view.id === `view-${viewName}`));
+      }
+
+      document.querySelectorAll(".nav-item").forEach((button) => button.addEventListener("click", () => changeView(button.dataset.view)));
+      document.querySelectorAll("[data-go]").forEach((button) => button.addEventListener("click", () => changeView(button.dataset.go)));
+      document.querySelectorAll(".difficulty-button").forEach((button) => button.addEventListener("click", () => {
+        difficulty = button.dataset.difficulty;
+        document.querySelectorAll(".difficulty-button").forEach((item) => item.classList.toggle("active", item === button));
+        startRound();
+        showToast(`${difficulty[0].toUpperCase()}${difficulty.slice(1)} challenge ready.`);
+      }));
+      byId("category-select").addEventListener("change", startRound);
+      byId("hint-button").addEventListener("click", useHint);
+      byId("play-again").addEventListener("click", () => { byId("result-backdrop").classList.remove("open"); startRound(); });
+      byId("close-result").addEventListener("click", () => byId("result-backdrop").classList.remove("open"));
+      byId("result-backdrop").addEventListener("click", (event) => { if (event.target === byId("result-backdrop")) byId("result-backdrop").classList.remove("open"); });
+      byId("edit-name").addEventListener("click", () => { nameInput.focus(); nameInput.select(); });
+      byId("username-form").addEventListener("submit", (event) => {
+        event.preventDefault();
+        const nextName = nameInput.value.trim().slice(0, 18);
+        if (!nextName) { showToast("Enter a name to save your profile."); nameInput.focus(); return; }
+        profile.username = nextName;
+        saveProfile();
+        showToast(`Profile updated to ${nextName}.`);
+      });
+      byId("sound-toggle").addEventListener("click", () => {
+        soundEnabled = !soundEnabled;
+        byId("sound-toggle").setAttribute("aria-pressed", String(soundEnabled));
+        byId("sound-icon").innerHTML = soundEnabled
+          ? '<path d="M4 10v4h4l5 4V6l-5 4H4Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M17 9a5 5 0 0 1 0 6m2-8a8 8 0 0 1 0 10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>'
+          : '<path d="M4 10v4h4l5 4V6l-5 4H4Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="m17 9 5 6m0-6-5 6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>';
+        showToast(`Sound ${soundEnabled ? "on" : "off"}.`);
+        beep(520);
+      });
+      byId("reset-stats").addEventListener("click", () => {
+        if (!window.confirm("Reset all local demo statistics for this player?")) return;
+        profile = { ...defaults, username: profile.username };
+        saveProfile();
+        showToast("Player statistics reset.");
+      });
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape") byId("result-backdrop").classList.remove("open");
+        if (/^[a-z]$/i.test(event.key) && !event.ctrlKey && !event.metaKey && !["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName)) makeGuess(event.key.toUpperCase());
+      });
+      byId("year").textContent = new Date().getFullYear();
+      renderProfile();
+      renderLeaderboard();
+      startRound();
+    })();
+  </script>
+</body>
+</html>
