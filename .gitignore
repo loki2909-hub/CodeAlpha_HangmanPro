@@ -25,6 +25,11 @@ dist/
 
 # Local player data and corruption-recovery backups
 data/
+instance/
+*.sqlite3
+*.sqlite3-*
+*.db
+*.db-*
 
 # Temporary test data and scratch files
 tmp/

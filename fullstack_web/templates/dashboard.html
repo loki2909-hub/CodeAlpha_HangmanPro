@@ -1,0 +1,63 @@
+{% extends 'base.html' %}
+{% block title %}Player dashboard{% endblock %}
+{% block content %}
+<section class="page-heading">
+  <div>
+    <div class="eyebrow">YOUR WORD ARENA</div>
+    <h1>Welcome back, <span class="text-glow">{{ g.user['username'] }}</span></h1>
+    <p>Read the board. Trust your instincts. Make your move.</p>
+  </div>
+  <div class="heading-actions">
+    <a class="btn btn-quiet-sm" href="{{ url_for('profile') }}">Profile</a>
+    <a class="btn btn-quiet-sm" href="{{ url_for('daily_challenge') }}">☀ Daily Challenge</a>
+    <button class="btn btn-neon btn-sm-cta" id="quick-start-btn" type="button" onclick="document.getElementById('new-game').click(); document.getElementById('game-app').scrollIntoView({behavior:'smooth'});">Quick Start →</button>
+  </div>
+</section>
+
+<section class="metric-grid admin-metrics">
+  <article class="metric-card"><div class="metric-top"><span>Rounds played</span><i class="metric-icon">⌁</i></div><strong>{{ totals['games'] }}</strong><small>{{ totals['wins'] or 0 }} W · {{ totals['losses'] or 0 }} L</small></article>
+  <article class="metric-card"><div class="metric-top"><span>Win rate</span><i class="metric-icon green">✓</i></div><strong>{{ stats['win_rate'] }}%</strong><small>Best score: {{ totals['best'] }}</small></article>
+  <article class="metric-card"><div class="metric-top"><span>Total points</span><i class="metric-icon purple">✦</i></div><strong>{{ totals['points'] }}</strong><small>Avg {{ stats['avg_score'] }} / round</small></article>
+  <article class="metric-card"><div class="metric-top"><span>Win streak</span><i class="metric-icon cyan">⚡</i></div><strong>{{ streaks['current'] }}</strong><small>Best streak: {{ streaks['best'] }}</small></article>
+  <article class="metric-card"><div class="metric-top"><span>Your rank</span><i class="metric-icon amber">♜</i></div><strong>{% if player_rank %}#{{ player_rank }}{% else %}—{% endif %}</strong><small>{% if player_rank %}of {{ ranked_total }} players{% else %}Finish a game to rank{% endif %}</small></article>
+</section>
+
+{% if latest_active or not daily_game or daily_game['status'] == 'active' %}
+<div class="callout-strip">
+  {% if latest_active %}
+  <div class="callout-card callout-cyan">
+    <div>
+      <span class="mini-badge badge-user">ACTIVE ROUND #{{ latest_active['id'] }}</span>
+      <p>{{ latest_active['category'] }} · {{ latest_active['difficulty']|title }} · {{ latest_active['incorrect_guesses'] }} / 6 misses</p>
+    </div>
+    <a class="btn btn-outline-neon" href="{{ url_for('dashboard', resume=latest_active['id']) }}#game-app">Continue round →</a>
+  </div>
+  {% endif %}
+  <div class="callout-card callout-amber">
+    <div>
+      <span class="mini-badge badge-admin">DAILY CHALLENGE · {{ today_date }}</span>
+      <p>{% if daily_game and daily_game['status'] == 'won' %}Completed! Earned {{ daily_game['score'] }} pts today.{% elif daily_game and daily_game['status'] == 'lost' %}Attempted today — come back tomorrow!{% elif daily_game %}In progress — finish for +50 bonus pts!{% else %}Same word for everyone · +50 bonus pts on win!{% endif %}</p>
+    </div>
+    <a class="btn btn-outline-neon" href="{{ url_for('daily_challenge') }}">{% if daily_game and daily_game['status'] != 'active' %}View daily →{% elif daily_game %}Resume daily →{% else %}Play daily →{% endif %}</a>
+  </div>
+</div>
+{% endif %}
+
+<div class="dashboard-grid">
+  <section class="panel game-panel" id="game-app" data-resume-id="{{ resume_game_id or '' }}">
+    <div class="panel-heading"><div><div class="eyebrow">LIVE CHALLENGE</div><h2>Find the hidden word</h2><p>Six misses. One word. Your move.</p></div><span class="round-pill" id="game-status">Preparing</span></div>
+    <div class="game-toolbar"><div class="control-group"><label for="difficulty">DIFFICULTY</label><select id="difficulty" class="form-select dark-select"><option value="easy">Easy</option><option value="medium">Medium</option><option value="hard">Hard</option></select></div><div class="control-group"><label for="category">CATEGORY</label><select id="category" class="form-select dark-select"><option value="Random">Random category</option>{% for category in categories %}<option value="{{ category }}">{{ category }}</option>{% endfor %}</select></div><button class="btn btn-outline-neon" id="new-game" type="button">New round <span>↻</span></button></div>
+    <div class="game-content"><div class="drawing-wrap"><svg id="hangman" class="hangman-svg" viewBox="0 0 220 205" role="img" aria-label="Hangman drawing"><path class="gallows" d="M38 182h142M67 182V24h88v20"/><circle class="person-part" data-part="0" cx="155" cy="62" r="18"/><path class="person-part" data-part="1" d="M155 81v47"/><path class="person-part" data-part="2" d="m155 94-24 19"/><path class="person-part" data-part="3" d="m155 94 24 19"/><path class="person-part" data-part="4" d="m155 127-22 28"/><path class="person-part" data-part="5" d="m155 127 22 28"/></svg><div class="miss-counter"><span>MISSES</span><strong id="miss-count">0 / 6</strong></div></div><div class="puzzle-wrap"><div class="category-line">CATEGORY <strong id="game-category">—</strong><span id="game-difficulty">EASY</span></div><div id="word-display" class="word-display" aria-live="polite"></div><p id="game-message" class="game-message">Choose a letter to begin.</p><div class="keyboard" id="keyboard" aria-label="Letter keyboard"></div><div class="game-bottom"><span>Type A–Z or choose a letter</span><button class="hint-button" id="hint-button" type="button">✧ <span id="hint-copy">Use hint</span></button></div></div></div>
+  </section>
+  <aside class="side-column">
+    <section class="panel side-panel"><div class="panel-heading compact"><div><div class="eyebrow">RANKINGS</div><h2>Leaderboard</h2></div><a class="small-link" href="{{ url_for('leaderboard') }}">Full board →</a></div><div class="leader-list">{% for player in leaderboard %}<div class="leader-row"><span class="leader-rank {{ 'rank-gold' if loop.index == 1 else '' }}">{{ '%02d'|format(loop.index) }}</span><span class="leader-name">{{ player['username'] }}</span><strong>{{ player['total_score'] }}</strong></div>{% else %}<p class="empty-state">Play a round to make your first mark.</p>{% endfor %}</div></section>
+    <section class="panel side-panel"><div class="panel-heading compact"><div><div class="eyebrow">YOUR RECORD</div><h2>Win rate</h2></div><span class="mini-tag">{{ stats['unlocked_count'] }}/{{ stats['achievements']|length }} BADGES</span></div>{% set rate = stats['win_rate'] %}<div class="rate-display"><strong>{{ rate }}<small>%</small></strong><span>victories<br>so far</span></div><div class="rate-track"><i style="width: {{ rate }}%"></i></div><div class="streak-summary"><span>Current streak <strong>{{ streaks['current'] }}</strong></span><span>Best <strong>{{ streaks['best'] }}</strong></span></div><a class="subtle-link" href="{{ url_for('player_stats') }}">View full stats &amp; badges <span>→</span></a></section>
+  </aside>
+</div>
+
+<section class="panel history-panel"><div class="panel-heading compact"><div><div class="eyebrow">RECENT ACTIVITY</div><h2>Game history</h2></div><a class="small-link" href="{{ url_for('player_history') }}">All history →</a></div><div class="table-responsive"><table class="table dark-table align-middle mb-0"><thead><tr><th>ID</th><th>Result</th><th>Category</th><th>Difficulty</th><th>Incorrect</th><th>Score</th><th>Completed</th></tr></thead><tbody id="history-body">{% for game in history %}<tr><td class="mono-cell">#{{ game['id'] }}</td><td><span class="result-tag {{ 'result-win' if game['status'] == 'won' else 'result-loss' }}">{{ game['status']|upper }}</span></td><td>{{ game['category'] }}</td><td>{{ game['difficulty']|title }}</td><td>{{ game['incorrect_guesses'] }} / 6</td><td class="score-value">{{ game['score'] }}</td><td>{{ game['finished_at'][:16].replace('T', ' ') if game['finished_at'] else '—' }}</td></tr>{% else %}<tr class="empty-row"><td colspan="7">No completed rounds yet. Your first result will appear here.</td></tr>{% endfor %}</tbody></table></div></section>
+
+<div class="result-overlay" id="result-modal" aria-hidden="true"><section class="result-dialog" role="dialog" aria-modal="true" aria-labelledby="result-title"><div class="result-icon" id="result-icon">✓</div><div class="eyebrow">ROUND COMPLETE</div><h2 id="result-title">Word conquered</h2><p id="result-copy"></p><strong class="result-points" id="result-points">0 <small>POINTS</small></strong><button class="btn btn-neon" id="play-again" type="button">Play another round <span>→</span></button><button class="text-button" id="close-result" type="button">Return to dashboard</button></section></div>
+<div id="game-toast" class="toast-message" role="status" aria-live="polite"></div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='game.js') }}"></script>{% endblock %}

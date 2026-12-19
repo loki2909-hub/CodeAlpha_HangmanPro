@@ -1,0 +1,170 @@
+{% extends 'base.html' %}
+{% block title %}Admin overview{% endblock %}
+{% block content %}
+<section class="page-heading">
+  <div>
+    <div class="eyebrow">SYSTEM OVERVIEW</div>
+    <h1>Control <span class="text-glow">room</span></h1>
+    <p>Live metrics across accounts, active rounds, completed games, and administrative activity.</p>
+  </div>
+  <div class="heading-mark admin-mark"><span class="pulse-dot"></span> {{ analytics['new_messages'] }} NEW MESSAGES</div>
+</section>
+
+<section class="metric-grid admin-metrics">
+  <article class="metric-card">
+    <div class="metric-top"><span>Total users</span><i class="metric-icon">♙</i></div>
+    <strong>{{ analytics['total_users'] }}</strong>
+    <small>{{ analytics['players'] }} players · {{ analytics['admins'] }} admins · {{ analytics['active_users'] }} active{% if analytics['suspended'] %} · {{ analytics['suspended'] }} suspended{% endif %}</small>
+  </article>
+  <article class="metric-card">
+    <div class="metric-top"><span>Total games</span><i class="metric-icon cyan">⌁</i></div>
+    <strong>{{ analytics['total_games'] }}</strong>
+    <small>{{ analytics['completed_games'] }} completed · {{ analytics['points'] }} pts</small>
+  </article>
+  <article class="metric-card">
+    <div class="metric-top"><span>Wins</span><i class="metric-icon green">✓</i></div>
+    <strong>{{ analytics['wins'] }}</strong>
+    <small>{{ overall_win_rate }}% overall win rate</small>
+  </article>
+  <article class="metric-card">
+    <div class="metric-top"><span>Losses</span><i class="metric-icon red">×</i></div>
+    <strong>{{ analytics['losses'] }}</strong>
+    <small>Rounds lost</small>
+  </article>
+  <article class="metric-card">
+    <div class="metric-top"><span>Active games</span><i class="metric-icon purple">◎</i></div>
+    <strong>{{ analytics['active_games'] }}</strong>
+    <small>Currently in progress</small>
+  </article>
+</section>
+
+<div class="profile-settings-grid">
+  <section class="panel analytics-panel">
+    <div class="panel-heading compact">
+      <div><div class="eyebrow">PERFORMANCE</div><h2>Win rate by difficulty</h2></div>
+      <span class="mini-tag">COMPLETED ROUNDS</span>
+    </div>
+    <div class="difficulty-chart">
+      {% for row in difficulty_stats %}
+        {% set rate = row['wins'] * 100 // row['games'] if row['games'] else 0 %}
+        <div class="chart-row">
+          <span class="chart-label">{{ row['difficulty']|title }}</span>
+          <div class="chart-track"><i class="chart-fill chart-{{ row['difficulty'] }}" style="width: {{ rate }}%"></i></div>
+          <strong>{{ rate }}%</strong>
+          <small>{{ row['games'] }} rounds</small>
+        </div>
+      {% else %}
+        <p class="empty-state">Completed rounds will appear in this chart.</p>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="panel analytics-panel">
+    <div class="panel-heading compact">
+      <div><div class="eyebrow">DISTRIBUTION</div><h2>Game outcomes &amp; top categories</h2></div>
+      <span class="mini-tag">{{ analytics['total_games'] }} TOTAL</span>
+    </div>
+    {% set tg = analytics['total_games'] or 1 %}
+    <div class="stacked-bar" role="img" aria-label="Wins, losses, and active games distribution">
+      <i class="seg-win" style="width: {{ (analytics['wins'] * 100 / tg)|round(1) }}%" title="Wins: {{ analytics['wins'] }}"></i>
+      <i class="seg-loss" style="width: {{ (analytics['losses'] * 100 / tg)|round(1) }}%" title="Losses: {{ analytics['losses'] }}"></i>
+      <i class="seg-active" style="width: {{ (analytics['active_games'] * 100 / tg)|round(1) }}%" title="Active: {{ analytics['active_games'] }}"></i>
+    </div>
+    <div class="stacked-legend">
+      <span><i class="dot-win"></i>Won ({{ analytics['wins'] }})</span>
+      <span><i class="dot-loss"></i>Lost ({{ analytics['losses'] }})</span>
+      <span><i class="dot-active"></i>Active ({{ analytics['active_games'] }})</span>
+    </div>
+    <div class="difficulty-chart compact-chart">
+      {% for row in category_stats[:4] %}
+        {% set rate = row['wins'] * 100 // row['games'] if row['games'] else 0 %}
+        <div class="chart-row">
+          <span class="chart-label">{{ row['category'] }}</span>
+          <div class="chart-track"><i class="chart-fill" style="width: {{ rate }}%"></i></div>
+          <strong>{{ rate }}%</strong>
+          <small>{{ row['games'] }} rounds</small>
+        </div>
+      {% endfor %}
+    </div>
+  </section>
+</div>
+
+<div class="admin-grid">
+  <section class="panel history-panel">
+    <div class="panel-heading compact">
+      <div><div class="eyebrow">LATEST ACTIVITY</div><h2>Recent games</h2></div>
+      <a class="small-link" href="{{ url_for('admin_games') }}">Full history →</a>
+    </div>
+    <div class="table-responsive">
+      <table class="table dark-table align-middle mb-0">
+        <thead>
+          <tr><th>ID</th><th>Player</th><th>Word</th><th>Outcome</th><th>Difficulty</th><th>Score</th></tr>
+        </thead>
+        <tbody>
+          {% for game in recent_games %}
+            <tr>
+              <td class="mono-cell"><a class="small-link" href="{{ url_for('admin_game_detail', game_id=game['id']) }}">#{{ game['id'] }}</a></td>
+              <td>{{ game['username'] }}</td>
+              <td class="mono-cell">{{ game['word']|upper }}</td>
+              <td><span class="result-tag {{ 'result-win' if game['status'] == 'won' else 'result-loss' if game['status'] == 'lost' else 'result-active' }}">{{ game['status']|upper }}</span></td>
+              <td>{{ game['difficulty']|title }}</td>
+              <td class="score-value">{{ game['score'] }}</td>
+            </tr>
+          {% else %}
+            <tr class="empty-row"><td colspan="6">No game activity yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel side-panel">
+    <div class="panel-heading compact">
+      <div><div class="eyebrow">RECENT REGISTRATIONS</div><h2>Users</h2></div>
+      <a class="small-link" href="{{ url_for('admin_users') }}">Manage →</a>
+    </div>
+    <div class="admin-user-list">
+      {% for account in users %}
+        <a class="admin-user-row admin-user-link" href="{{ url_for('admin_user_detail', user_id=account['id']) }}">
+          <span class="mini-avatar">{{ account['username'][0]|upper }}</span>
+          <span class="admin-user-meta">
+            <strong>{{ account['username'] }}</strong>
+            <small>{{ account['game_count'] }} games</small>
+          </span>
+          <span class="badge-stack">
+            <span class="mini-badge {{ 'badge-admin' if account['role'] == 'admin' else 'badge-user' }}">{{ account['role']|upper }}</span>
+            {% if not account['is_active'] %}<span class="mini-badge badge-suspended">SUSPENDED</span>{% endif %}
+          </span>
+        </a>
+      {% else %}
+        <p class="empty-state">No registered users.</p>
+      {% endfor %}
+    </div>
+  </section>
+</div>
+
+<section class="panel history-panel">
+  <div class="panel-heading compact">
+    <div><div class="eyebrow">GOVERNANCE</div><h2>Recent admin activity</h2></div>
+    <a class="small-link" href="{{ url_for('admin_audit') }}">Full audit log →</a>
+  </div>
+  <div class="table-responsive">
+    <table class="table dark-table align-middle mb-0">
+      <thead><tr><th>Timestamp</th><th>Admin</th><th>Action</th><th>Target</th><th>Details</th></tr></thead>
+      <tbody>
+        {% for entry in recent_audit %}
+          <tr>
+            <td class="mono-cell">{{ entry['created_at'][:19].replace('T', ' ') }}</td>
+            <td>{{ entry['admin_username'] }}</td>
+            <td><span class="mini-badge badge-admin">{{ entry['action']|upper }}</span></td>
+            <td class="mono-cell">{{ entry['target_type'] }}{% if entry['target_id'] %} #{{ entry['target_id'] }}{% endif %}</td>
+            <td>{{ entry['details'] or '—' }}</td>
+          </tr>
+        {% else %}
+          <tr class="empty-row"><td colspan="5">No administrative actions recorded yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

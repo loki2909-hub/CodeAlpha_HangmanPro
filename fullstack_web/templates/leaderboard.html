@@ -1,0 +1,89 @@
+{% extends 'base.html' %}
+{% block title %}Leaderboard{% endblock %}
+{% block content %}
+<section class="page-heading">
+  <div>
+    <div class="eyebrow">GLOBAL RANKINGS</div>
+    <h1>The <span class="text-glow">leaderboard</span></h1>
+    <p>Ranked by total score across completed rounds, then best round, wins, and username.</p>
+  </div>
+  <div class="heading-mark"><span class="pulse-dot"></span> {{ pagination['total'] }} RANKED</div>
+</section>
+
+<section class="panel leaderboard-page">
+  <div class="podium">
+    {% for player in podium %}
+      <div class="podium-item podium-{{ loop.index }}">
+        <span class="podium-crown">{{ '♛' if loop.index == 1 else '✦' }}</span>
+        <div class="podium-avatar">{{ player['username'][0]|upper }}</div>
+        <strong>{{ player['username'] }}</strong>
+        <small>{{ player['total_score'] }} PTS</small>
+        <span class="podium-base">{{ loop.index }}</span>
+      </div>
+    {% else %}
+      <p class="empty-state">No completed games yet. Be the first on the board.</p>
+    {% endfor %}
+  </div>
+
+  <div class="panel-heading compact">
+    <div><div class="eyebrow">ALL PLAYERS</div><h2>Rankings</h2></div>
+    <span class="mini-tag">SHOWING {{ pagination['start_idx'] }}–{{ pagination['end_idx'] }} OF {{ pagination['total'] }}</span>
+  </div>
+  <div class="table-responsive">
+    <table class="table dark-table align-middle mb-0">
+      <thead>
+        <tr>
+          <th>Rank</th>
+          <th>Player</th>
+          <th>Total score</th>
+          <th>Best round</th>
+          <th>Games</th>
+          <th>Wins</th>
+          <th>Win rate</th>
+          <th>Best streak</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for player in leaderboard %}
+          <tr>
+            <td><span class="rank-number {{ 'rank-gold' if player['rank'] == 1 else '' }}">{{ '%02d'|format(player['rank']) }}</span></td>
+            <td>
+              <div class="leader-player">
+                <span class="mini-avatar">{{ player['username'][0]|upper }}</span>
+                {{ player['username'] }}
+                {% if player['id'] == g.user['id'] %}<span class="you-tag">YOU</span>{% endif %}
+              </div>
+            </td>
+            <td class="score-value">{{ player['total_score'] }}</td>
+            <td class="mono-cell">{{ player['best_score'] }}</td>
+            <td class="mono-cell">{{ player['games'] }}</td>
+            <td class="mono-cell">{{ player['wins'] }}</td>
+            <td><span class="rate-pill">{{ player['win_rate'] }}%</span></td>
+            <td class="mono-cell">{{ player['best_streak'] }}</td>
+          </tr>
+        {% else %}
+          <tr class="empty-row"><td colspan="8">No completed rounds yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if pagination['total_pages'] > 1 %}
+    <nav class="admin-pagination" aria-label="Leaderboard pagination">
+      {% if pagination['has_prev'] %}
+        <a class="page-chip" href="{{ url_for('leaderboard', page=pagination['prev_page'], per_page=per_page) }}">← Prev</a>
+      {% else %}
+        <span class="page-chip disabled">← Prev</span>
+      {% endif %}
+      {% for num in pagination['pages'] %}
+        <a class="page-chip {{ 'active' if num == pagination['page'] else '' }}" href="{{ url_for('leaderboard', page=num, per_page=per_page) }}">{{ num }}</a>
+      {% endfor %}
+      {% if pagination['has_next'] %}
+        <a class="page-chip" href="{{ url_for('leaderboard', page=pagination['next_page'], per_page=per_page) }}">Next →</a>
+      {% else %}
+        <span class="page-chip disabled">Next →</span>
+      {% endif %}
+    </nav>
+  {% endif %}
+</section>
+{% endblock %}

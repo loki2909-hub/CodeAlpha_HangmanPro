@@ -1,0 +1,51 @@
+{% extends 'base.html' %}
+{% block title %}How to play{% endblock %}
+{% block content %}
+<section class="page-heading">
+  <div>
+    <div class="eyebrow">GAME GUIDE</div>
+    <h1>Rules &amp; <span class="text-glow">how to play</span></h1>
+    <p>Everything you need to know to master Hangman Pro and climb the leaderboard.</p>
+  </div>
+  {% if not current_user() %}
+    <a class="btn btn-quiet-sm" href="{{ url_for('index') }}">← Home</a>
+  {% endif %}
+</section>
+
+<div class="profile-settings-grid">
+  <section class="panel info-card">
+    <div class="panel-heading compact"><div><div class="eyebrow">CORE RULES</div><h2>Gameplay basics</h2></div></div>
+    <ul class="info-list">
+      <li>Pick a difficulty tier (<strong>Easy</strong>, <strong>Medium</strong>, or <strong>Hard</strong>) and a word category (or <strong>Random</strong>).</li>
+      <li>Guess one English letter at a time using the on-screen buttons or your physical keyboard (<strong>A–Z</strong>).</li>
+      <li>Correct guesses reveal every matching position in the hidden word.</li>
+      <li>You are allowed up to <strong>6 incorrect guesses</strong> per round. Repeated or invalid inputs never cost an attempt.</li>
+      <li>Use <strong>Hint</strong> to reveal an unguessed letter and display a clue (each hint subtracts <strong>20 points</strong> from a winning score).</li>
+      <li>Refreshing the dashboard automatically resumes your active round — click <strong>New round</strong> anytime to start fresh.</li>
+    </ul>
+  </section>
+
+  <section class="panel info-card">
+    <div class="panel-heading compact"><div><div class="eyebrow">SCORING FORMULA</div><h2>Difficulty &amp; rewards</h2></div></div>
+    <div class="table-responsive">
+      <table class="table dark-table align-middle mb-0">
+        <thead><tr><th>Difficulty</th><th>Word Length</th><th>Base Score</th><th>Hints</th></tr></thead>
+        <tbody>
+          <tr><td>Easy</td><td class="mono-cell">4–5 letters</td><td class="score-value">100</td><td class="mono-cell">2</td></tr>
+          <tr><td>Medium</td><td class="mono-cell">6 letters</td><td class="score-value">175</td><td class="mono-cell">1</td></tr>
+          <tr><td>Hard</td><td class="mono-cell">7–12 letters</td><td class="score-value">250</td><td class="mono-cell">1</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="info-note">
+      <strong>Formula:</strong> <code>Base + (remaining attempts × 15) − (hints used × 20)</code> (losses score <strong>0</strong>).<br>
+      <strong>Daily Challenge:</strong> Same word for every player each UTC day, awarding <strong>+{{ daily_bonus }} bonus points</strong> on a win!
+    </div>
+  </section>
+</div>
+
+<section class="panel history-panel info-card">
+  <div class="panel-heading compact"><div><div class="eyebrow">FAIR PLAY</div><h2>Server-side integrity</h2></div></div>
+  <p class="info-paragraph">All secret words, guesses, hint limits, and scores are validated and calculated exclusively on the Flask backend and saved in SQLite. Browser-side scripts cannot reveal hidden words during active rounds or alter final scores.</p>
+</section>
+{% endblock %}

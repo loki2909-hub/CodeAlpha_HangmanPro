@@ -1,0 +1,45 @@
+{% extends 'base.html' %}
+{% block title %}Game #{{ game['id'] }}{% endblock %}
+{% block content %}
+<section class="page-heading">
+  <div>
+    <div class="eyebrow">GAME INSPECTION · #{{ game['id'] }}</div>
+    <h1>{{ game['word']|upper }} <span class="result-tag {{ 'result-win' if game['status'] == 'won' else 'result-loss' if game['status'] == 'lost' else 'result-active' }}">{{ game['status']|upper }}</span></h1>
+    <p>Played by <a class="small-link" href="{{ url_for('admin_user_detail', user_id=game['user_id']) }}">{{ game['username'] }}</a> ({{ game['email'] }})</p>
+  </div>
+  <div class="heading-actions">
+    <a class="btn btn-quiet-sm" href="{{ url_for('admin_games') }}">← Back to games</a>
+    {% if game['status'] == 'active' %}
+      <form method="post" action="{{ url_for('admin_terminate_game', game_id=game['id']) }}" onsubmit="return confirm('Terminate this active game and mark it as lost?');">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn btn-danger-soft" type="submit">Terminate game</button>
+      </form>
+    {% endif %}
+  </div>
+</section>
+
+<div class="profile-settings-grid">
+  <section class="panel info-card">
+    <div class="panel-heading compact"><div><div class="eyebrow">METADATA</div><h2>Round details</h2></div></div>
+    <dl class="detail-grid">
+      <div><dt>Game ID</dt><dd class="mono-cell">#{{ game['id'] }}</dd></div>
+      <div><dt>Category</dt><dd>{{ game['category'] }}{% if game['is_daily'] %} <span class="mini-badge badge-admin">DAILY</span>{% endif %}</dd></div>
+      <div><dt>Difficulty</dt><dd>{{ game['difficulty']|title }}</dd></div>
+      <div><dt>Score</dt><dd class="score-value">{{ game['score'] }}</dd></div>
+      <div><dt>Hints Used</dt><dd class="mono-cell">{{ game['hints_used'] }} / {{ max_hints }}</dd></div>
+      <div><dt>Mistakes</dt><dd class="mono-cell">{{ game['incorrect_guesses'] }} / 6</dd></div>
+      <div><dt>Started</dt><dd class="mono-cell">{{ game['started_at'][:19].replace('T', ' ') }}</dd></div>
+      <div><dt>Finished</dt><dd class="mono-cell">{{ game['finished_at'][:19].replace('T', ' ') if game['finished_at'] else '—' }}</dd></div>
+    </dl>
+  </section>
+
+  <section class="panel info-card">
+    <div class="panel-heading compact"><div><div class="eyebrow">PROGRESS</div><h2>Guess breakdown</h2></div></div>
+    <div class="detail-stack">
+      <div><span class="field-label">Revealed State</span><div class="mono-big">{{ revealed }}</div></div>
+      <div><span class="field-label">Guessed Letters</span><p class="mono-cell">{{ (guessed_letters|join(', ')|upper) if guessed_letters else 'None yet' }}</p></div>
+      <div><span class="field-label">Incorrect Letters</span><p class="mono-cell">{{ (incorrect_letters|join(', ')|upper) if incorrect_letters else 'None' }}</p></div>
+    </div>
+  </section>
+</div>
+{% endblock %}

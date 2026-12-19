@@ -1,0 +1,78 @@
+{% extends 'base.html' %}
+{% block title %}Audit log{% endblock %}
+{% block content %}
+<section class="page-heading">
+  <div>
+    <div class="eyebrow">SECURITY &amp; TRACEABILITY</div>
+    <h1>Admin <span class="text-glow">audit log</span></h1>
+    <p>Recorded administrative actions without storing credentials or secrets.</p>
+  </div>
+  <div class="heading-mark admin-mark"><span class="pulse-dot"></span> {{ pagination['total'] }} EVENTS</div>
+</section>
+
+<section class="panel history-panel">
+  <div class="panel-heading compact">
+    <div><div class="eyebrow">ACTIVITY RECORD</div><h2>Recent admin actions</h2></div>
+    <span class="mini-tag">SHOWING {{ pagination['start_idx'] }}–{{ pagination['end_idx'] }} OF {{ pagination['total'] }}</span>
+  </div>
+
+  <form method="get" action="{{ url_for('admin_audit') }}" class="admin-toolbar">
+    <div class="control-group filter-search">
+      <label for="audit-q">SEARCH</label>
+      <input id="audit-q" class="form-control dark-control dark-input-sm" type="search" name="q" value="{{ filters['q'] }}" placeholder="Admin, target, or details">
+    </div>
+    <div class="control-group">
+      <label for="audit-action">ACTION</label>
+      <select id="audit-action" name="action" class="form-select dark-select">
+        <option value="all" {{ 'selected' if filters['action'] == 'all' else '' }}>All actions</option>
+        {% for act in available_actions %}
+          <option value="{{ act }}" {{ 'selected' if filters['action'] == act else '' }}>{{ act }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="filter-actions">
+      <button class="btn btn-outline-neon" type="submit">Apply</button>
+      {% if filters['q'] or filters['action'] != 'all' %}
+        <a class="btn btn-quiet-sm" href="{{ url_for('admin_audit') }}">Reset</a>
+      {% endif %}
+    </div>
+  </form>
+
+  <div class="table-responsive">
+    <table class="table dark-table align-middle mb-0">
+      <thead><tr><th>Timestamp</th><th>Admin</th><th>Action</th><th>Target</th><th>Details</th></tr></thead>
+      <tbody>
+        {% for entry in logs %}
+          <tr>
+            <td class="mono-cell">{{ entry['created_at'][:19].replace('T', ' ') }}</td>
+            <td>{{ entry['admin_username'] }}</td>
+            <td><span class="mini-badge badge-admin">{{ entry['action']|upper }}</span></td>
+            <td class="mono-cell">{{ entry['target_type'] }}{% if entry['target_id'] %} #{{ entry['target_id'] }}{% endif %}</td>
+            <td>{{ entry['details'] or '—' }}</td>
+          </tr>
+        {% else %}
+          <tr class="empty-row"><td colspan="5">No administrative actions match your filter.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if pagination['total_pages'] > 1 %}
+    <nav class="admin-pagination" aria-label="Audit log pagination">
+      {% if pagination['has_prev'] %}
+        <a class="page-chip" href="{{ url_for('admin_audit', page=pagination['prev_page'], q=filters['q'], action=filters['action'], per_page=filters['per_page']) }}">← Prev</a>
+      {% else %}
+        <span class="page-chip disabled">← Prev</span>
+      {% endif %}
+      {% for num in pagination['pages'] %}
+        <a class="page-chip {{ 'active' if num == pagination['page'] else '' }}" href="{{ url_for('admin_audit', page=num, q=filters['q'], action=filters['action'], per_page=filters['per_page']) }}">{{ num }}</a>
+      {% endfor %}
+      {% if pagination['has_next'] %}
+        <a class="page-chip" href="{{ url_for('admin_audit', page=pagination['next_page'], q=filters['q'], action=filters['action'], per_page=filters['per_page']) }}">Next →</a>
+      {% else %}
+        <span class="page-chip disabled">Next →</span>
+      {% endif %}
+    </nav>
+  {% endif %}
+</section>
+{% endblock %}

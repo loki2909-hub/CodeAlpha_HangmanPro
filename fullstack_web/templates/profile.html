@@ -1,0 +1,104 @@
+{% extends 'base.html' %}
+{% block title %}Player profile{% endblock %}
+{% block content %}
+<section class="page-heading">
+  <div>
+    <div class="eyebrow">PLAYER PROFILE</div>
+    <h1>Your record, <span class="text-glow">{{ g.user['username'] }}</span></h1>
+    <p>Manage your account details and track your achievements.</p>
+  </div>
+  <div class="profile-identity">
+    <span class="avatar avatar-large">{{ g.user['username'][0]|upper }}</span>
+    <div>
+      <strong>{{ g.user['username'] }} <span class="mini-badge badge-user">{{ 'ACTIVE' if g.user['is_active'] else 'SUSPENDED' }}</span></strong>
+      <small>{{ g.user['email'] }} · Joined {{ g.user['created_at'][:10] }}</small>
+    </div>
+  </div>
+</section>
+
+<section class="metric-grid admin-metrics profile-metrics">
+  <article class="metric-card"><div class="metric-top"><span>Completed rounds</span><i class="metric-icon">⌁</i></div><strong>{{ totals['games'] }}</strong><small>{{ totals['wins'] or 0 }} W · {{ totals['losses'] or 0 }} L</small></article>
+  <article class="metric-card"><div class="metric-top"><span>Wins / Win rate</span><i class="metric-icon green">✓</i></div><strong>{{ totals['wins'] or 0 }}</strong><small>Win rate: {{ stats['win_rate'] }}%</small></article>
+  <article class="metric-card"><div class="metric-top"><span>Win streak</span><i class="metric-icon cyan">⚡</i></div><strong>{{ streaks['current'] }}</strong><small>Best streak: {{ streaks['best'] }}</small></article>
+  <article class="metric-card"><div class="metric-top"><span>Best score</span><i class="metric-icon cyan">↗</i></div><strong>{{ totals['best'] }}</strong><small>Top single-round score</small></article>
+  <article class="metric-card"><div class="metric-top"><span>Total score</span><i class="metric-icon purple">✦</i></div><strong>{{ totals['points'] }}</strong><small>Lifetime points</small></article>
+</section>
+
+<div class="profile-settings-grid">
+  <section class="panel">
+    <div class="panel-heading compact">
+      <div><div class="eyebrow">ACCOUNT DETAILS</div><h2>Update email</h2></div>
+    </div>
+    <form method="post" action="{{ url_for('update_profile_email') }}" class="settings-form form-stack">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label class="field-label" for="profile-email">New email address</label>
+      <input class="form-control dark-control" id="profile-email" name="email" type="email" maxlength="254" required value="{{ g.user['email'] }}">
+      <label class="field-label" for="email-current-pw">Current password</label>
+      <input class="form-control dark-control" id="email-current-pw" name="current_password" type="password" autocomplete="current-password" required placeholder="Confirm with current password">
+      <button class="btn btn-outline-neon settings-submit" type="submit">Save email</button>
+    </form>
+  </section>
+
+  <section class="panel">
+    <div class="panel-heading compact">
+      <div><div class="eyebrow">SECURITY</div><h2>Change password</h2></div>
+    </div>
+    <form method="post" action="{{ url_for('update_profile_password') }}" class="settings-form form-stack">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label class="field-label" for="pw-current">Current password</label>
+      <input class="form-control dark-control" id="pw-current" name="current_password" type="password" autocomplete="current-password" required placeholder="Enter current password">
+      <label class="field-label" for="pw-new">New password</label>
+      <input class="form-control dark-control" id="pw-new" name="new_password" type="password" minlength="12" maxlength="128" autocomplete="new-password" required placeholder="At least 12 characters">
+      <label class="field-label" for="pw-confirm">Confirm new password</label>
+      <input class="form-control dark-control" id="pw-confirm" name="confirm_password" type="password" minlength="12" maxlength="128" autocomplete="new-password" required placeholder="Enter new password again">
+      <button class="btn btn-outline-neon settings-submit" type="submit">Update password</button>
+    </form>
+  </section>
+</div>
+
+<section class="panel history-panel">
+  <div class="panel-heading compact">
+    <div><div class="eyebrow">BADGES &amp; MILESTONES</div><h2>Achievements</h2></div>
+    <span class="mini-tag">{{ stats['unlocked_count'] }} / {{ stats['achievements']|length }} UNLOCKED</span>
+  </div>
+  <div class="badge-grid">
+    {% for badge in stats['achievements'] %}
+      <article class="achievement-card {{ 'unlocked' if badge['unlocked'] else 'locked' }}">
+        <span class="achievement-icon">{{ badge['icon'] }}</span>
+        <div>
+          <strong>{{ badge['title'] }}</strong>
+          <small>{{ badge['desc'] }}</small>
+        </div>
+      </article>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="panel history-panel">
+  <div class="panel-heading compact">
+    <div><div class="eyebrow">PERSONAL ARCHIVE</div><h2>Completed games</h2></div>
+    <a class="small-link" href="{{ url_for('player_history') }}">Full filtered history →</a>
+  </div>
+  <div class="table-responsive">
+    <table class="table dark-table align-middle mb-0">
+      <thead><tr><th>ID</th><th>Result</th><th>Category</th><th>Difficulty</th><th>Incorrect</th><th>Hints</th><th>Score</th><th>Date</th></tr></thead>
+      <tbody>
+        {% for game in history %}
+          <tr>
+            <td class="mono-cell">#{{ game['id'] }}</td>
+            <td><span class="result-tag {{ 'result-win' if game['status'] == 'won' else 'result-loss' }}">{{ game['status']|upper }}</span></td>
+            <td>{{ game['category'] }}</td>
+            <td>{{ game['difficulty']|title }}</td>
+            <td>{{ game['incorrect_guesses'] }} / 6</td>
+            <td>{{ game['hints_used'] }}</td>
+            <td class="score-value">{{ game['score'] }}</td>
+            <td>{{ game['finished_at'][:16].replace('T', ' ') if game['finished_at'] else '—' }}</td>
+          </tr>
+        {% else %}
+          <tr class="empty-row"><td colspan="8">Your completed games will be saved here.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

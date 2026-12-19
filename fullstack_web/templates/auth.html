@@ -1,0 +1,18 @@
+{% extends 'base.html' %}
+{% block title %}{{ 'Admin sign in' if admin else ('Create account' if mode == 'register' else 'Sign in') }}{% endblock %}
+{% block content %}
+<section class="auth-layout">
+  <div class="auth-aside"><a class="brand" href="{{ url_for('index') }}"><span class="brand-mark">H</span><span class="brand-copy">HANGMAN PRO<small>WORD ARENA</small></span></a><div class="auth-aside-copy"><div class="eyebrow">{{ 'SECURE ADMIN ACCESS' if admin else 'YOUR NEXT ROUND STARTS HERE' }}</div><h1>{% if admin %}The arena, in your hands.{% else %}Make your<br>next guess count.{% endif %}</h1><p>{{ 'Authorized personnel only. Your access and actions are protected by role-based controls.' if admin else 'Build your streak, climb the leaderboard, and make every guess count.' }}</p><div class="auth-lines"><span></span><span></span><span></span><span></span><span></span></div></div><div class="auth-aside-foot">HANGMAN PRO <span>·</span> WORD ARENA</div></div>
+  <div class="auth-main"><div class="auth-card"><div class="eyebrow">{{ 'ADMINISTRATOR PORTAL' if admin else ('NEW PLAYER' if mode == 'register' else 'WELCOME BACK') }}</div><h2>{{ 'Create account' if mode == 'register' else ('Admin sign in' if admin else 'Sign in') }}</h2><p class="muted-copy">{{ 'Join the arena and start your first round.' if mode == 'register' else ('Use your administrator account to continue.' if admin else 'Your next challenge is waiting.') }}</p>
+    <form method="post" class="form-stack" novalidate>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      {% if mode == 'register' %}<label class="field-label" for="username">Username</label><input class="form-control dark-control" id="username" name="username" type="text" minlength="3" maxlength="24" autocomplete="username" required placeholder="Choose a player name"><label class="field-label" for="email">Email address</label><input class="form-control dark-control" id="email" name="email" type="email" maxlength="254" autocomplete="email" required placeholder="name@example.com">{% else %}<label class="field-label" for="username">Username</label><input class="form-control dark-control" id="username" name="username" type="text" maxlength="24" autocomplete="username" required placeholder="Your username">{% endif %}
+      <label class="field-label" for="password">Password</label><input class="form-control dark-control" id="password" name="password" type="password" minlength="12" maxlength="128" autocomplete="{{ 'new-password' if mode == 'register' else 'current-password' }}" required placeholder="{{ 'At least 12 characters' if mode == 'register' else 'Enter your password' }}">
+      {% if mode == 'register' %}<label class="field-label" for="confirm_password">Confirm password</label><input class="form-control dark-control" id="confirm_password" name="confirm_password" type="password" minlength="12" maxlength="128" autocomplete="new-password" required placeholder="Enter it again">{% endif %}
+      <button class="btn btn-neon auth-submit" type="submit">{{ 'Create account' if mode == 'register' else 'Sign in' }} <span>→</span></button>
+    </form>
+    <div class="auth-switch">{% if mode == 'register' %}Already registered? <a href="{{ url_for('login') }}">Sign in</a>{% elif admin %}Player account? <a href="{{ url_for('login') }}">Player sign in</a>{% else %}New to the arena? <a href="{{ url_for('register') }}">Create account</a>{% endif %}</div>
+    {% if not admin and mode == 'login' %}<div class="admin-link"><a href="{{ url_for('admin_login') }}">Administrator sign in <span>↗</span></a></div>{% endif %}
+  </div></div>
+</section>
+{% endblock %}

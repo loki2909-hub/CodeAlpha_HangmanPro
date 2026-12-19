@@ -1,0 +1,67 @@
+{% extends 'base.html' %}
+{% block title %}User details · {{ account['username'] }}{% endblock %}
+{% block content %}
+<section class="page-heading">
+  <div>
+    <div class="eyebrow">USER DETAILS · #{{ account['id'] }}</div>
+    <h1>{{ account['username'] }} <span class="mini-badge {{ 'badge-admin' if account['role'] == 'admin' else 'badge-user' }}">{{ account['role']|upper }}</span></h1>
+    <p>{{ account['email'] }} · Joined {{ account['created_at'][:10] }} · {% if account['is_active'] %}Active{% else %}Suspended{% endif %}</p>
+  </div>
+  <a class="btn btn-quiet-sm" href="{{ url_for('admin_users') }}">← Back to users</a>
+</section>
+
+<section class="metric-grid admin-metrics">
+  <article class="metric-card"><div class="metric-top"><span>Total games</span><i class="metric-icon">⌁</i></div><strong>{{ stats['total_games'] }}</strong><small>{{ stats['completed'] }} completed · {{ stats['active'] }} active</small></article>
+  <article class="metric-card"><div class="metric-top"><span>Wins / Losses</span><i class="metric-icon green">✓</i></div><strong>{{ stats['wins'] }} / {{ stats['losses'] }}</strong><small>{{ stats['win_rate'] }}% win rate</small></article>
+  <article class="metric-card"><div class="metric-top"><span>Total score</span><i class="metric-icon purple">✦</i></div><strong>{{ stats['total_score'] }}</strong><small>Avg {{ stats['avg_score'] }} / round</small></article>
+  <article class="metric-card"><div class="metric-top"><span>Best score</span><i class="metric-icon cyan">↗</i></div><strong>{{ stats['best_score'] }}</strong><small>Top round</small></article>
+  <article class="metric-card"><div class="metric-top"><span>Streaks</span><i class="metric-icon amber">⚡</i></div><strong>{{ stats['current_streak'] }} / {{ stats['best_streak'] }}</strong><small>Current / Best</small></article>
+</section>
+
+<section class="panel history-panel">
+  <div class="panel-heading compact">
+    <div><div class="eyebrow">ACCOUNT HISTORY</div><h2>Games played</h2></div>
+    <span class="mini-tag">SHOWING {{ pagination['start_idx'] }}–{{ pagination['end_idx'] }} OF {{ pagination['total'] }}</span>
+  </div>
+  <div class="table-responsive">
+    <table class="table dark-table align-middle mb-0">
+      <thead><tr><th>ID</th><th>Word</th><th>Category</th><th>Difficulty</th><th>Status</th><th>Hints</th><th>Mistakes</th><th>Score</th><th>Started</th><th>Finished</th></tr></thead>
+      <tbody>
+        {% for game in games %}
+          <tr>
+            <td class="mono-cell"><a class="small-link" href="{{ url_for('admin_game_detail', game_id=game['id']) }}">#{{ game['id'] }}</a></td>
+            <td class="mono-cell">{{ game['word']|upper }}</td>
+            <td>{{ game['category'] }}</td>
+            <td>{{ game['difficulty']|title }}</td>
+            <td><span class="result-tag {{ 'result-win' if game['status'] == 'won' else 'result-loss' if game['status'] == 'lost' else 'result-active' }}">{{ game['status']|upper }}</span></td>
+            <td class="mono-cell">{{ game['hints_used'] }}</td>
+            <td class="mono-cell">{{ game['incorrect_guesses'] }} / 6</td>
+            <td class="score-value">{{ game['score'] }}</td>
+            <td class="mono-cell">{{ game['started_at'][:16].replace('T', ' ') }}</td>
+            <td class="mono-cell">{{ game['finished_at'][:16].replace('T', ' ') if game['finished_at'] else '—' }}</td>
+          </tr>
+        {% else %}
+          <tr class="empty-row"><td colspan="10">This user has not played any games yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if pagination['total_pages'] > 1 %}
+    <nav class="admin-pagination" aria-label="User games pagination">
+      {% if pagination['has_prev'] %}
+        <a class="page-chip" href="{{ url_for('admin_user_detail', user_id=account['id'], page=pagination['prev_page']) }}">← Prev</a>
+      {% else %}
+        <span class="page-chip disabled">← Prev</span>
+      {% endif %}
+      {% for num in pagination['pages'] %}
+        <a class="page-chip {{ 'active' if num == pagination['page'] else '' }}" href="{{ url_for('admin_user_detail', user_id=account['id'], page=num) }}">{{ num }}</a>
+      {% endfor %}
+      {% if pagination['has_next'] %}
+        <a class="page-chip" href="{{ url_for('admin_user_detail', user_id=account['id'], page=pagination['next_page']) }}">Next →</a>
+      {% else %}
+        <span class="page-chip disabled">Next →</span>
+      {% endif %}
+    </nav>
+  {% endif %}
+</section>
+{% endblock %}

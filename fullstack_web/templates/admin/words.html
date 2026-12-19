@@ -1,0 +1,129 @@
+{% extends 'base.html' %}
+{% block title %}Word bank{% endblock %}
+{% block content %}
+<section class="page-heading">
+  <div>
+    <div class="eyebrow">GAME CONTENT</div>
+    <h1>Word <span class="text-glow">bank</span></h1>
+    <p>Add custom words safely while keeping the built-in baseline intact.</p>
+  </div>
+  <div class="heading-mark admin-mark"><span class="pulse-dot"></span> {{ word_stats['total'] }} TOTAL WORDS</div>
+</section>
+
+<section class="metric-grid admin-metrics">
+  <article class="metric-card"><div class="metric-top"><span>Total words</span><i class="metric-icon">✎</i></div><strong>{{ word_stats['total'] }}</strong><small>{{ word_stats['categories'] }} categories</small></article>
+  <article class="metric-card"><div class="metric-top"><span>Built-in</span><i class="metric-icon cyan">◈</i></div><strong>{{ word_stats['built_in'] }}</strong><small>Protected baseline</small></article>
+  <article class="metric-card"><div class="metric-top"><span>Custom</span><i class="metric-icon purple">✦</i></div><strong>{{ word_stats['custom'] }}</strong><small>Admin added</small></article>
+  <article class="metric-card"><div class="metric-top"><span>Easy / Medium</span><i class="metric-icon green">✓</i></div><strong>{{ word_stats['easy'] }} / {{ word_stats['medium'] }}</strong><small>4–5 / 6 letters</small></article>
+  <article class="metric-card"><div class="metric-top"><span>Hard</span><i class="metric-icon amber">▲</i></div><strong>{{ word_stats['hard'] }}</strong><small>7–12 letters</small></article>
+</section>
+
+<section class="panel">
+  <div class="panel-heading compact">
+    <div><div class="eyebrow">ADD ENTRY</div><h2>New custom word</h2></div>
+    <span class="mini-tag">4–12 LETTERS</span>
+  </div>
+  <form method="post" action="{{ url_for('admin_add_word') }}" class="admin-toolbar">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="control-group">
+      <label for="word-category">CATEGORY</label>
+      <input id="word-category" list="category-list" name="category" class="form-control dark-control dark-input-sm" maxlength="24" required placeholder="e.g. Science">
+      <datalist id="category-list">
+        {% for cat in categories %}<option value="{{ cat }}">{% endfor %}
+      </datalist>
+    </div>
+    <div class="control-group">
+      <label for="word-value">WORD</label>
+      <input id="word-value" name="word" class="form-control dark-control dark-input-sm" minlength="4" maxlength="12" pattern="[A-Za-z]{4,12}" required placeholder="e.g. nebula">
+    </div>
+    <div class="control-group filter-search">
+      <label for="word-hint">HINT CLUE</label>
+      <input id="word-hint" name="hint" class="form-control dark-control dark-input-sm" minlength="5" maxlength="180" required placeholder="Brief helpful clue">
+    </div>
+    <div class="filter-actions">
+      <button class="btn btn-neon" type="submit">Add word</button>
+    </div>
+  </form>
+</section>
+
+<section class="panel history-panel">
+  <div class="panel-heading compact">
+    <div><div class="eyebrow">SEARCH &amp; FILTER</div><h2>Browse word bank</h2></div>
+    <span class="mini-tag">{{ custom|length }} CUSTOM · {{ built_in|length }} BUILT-IN</span>
+  </div>
+  <form method="get" action="{{ url_for('admin_words') }}" class="admin-toolbar">
+    <div class="control-group filter-search">
+      <label for="wb-q">SEARCH</label>
+      <input id="wb-q" class="form-control dark-control dark-input-sm" type="search" name="q" value="{{ filters['q'] }}" placeholder="Word, category, or hint">
+    </div>
+    <div class="control-group">
+      <label for="wb-cat">CATEGORY</label>
+      <select id="wb-cat" name="category" class="form-select dark-select">
+        <option value="all" {{ 'selected' if filters['category'] == 'all' else '' }}>All categories</option>
+        {% for cat in categories %}<option value="{{ cat }}" {{ 'selected' if filters['category'] == cat else '' }}>{{ cat }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="filter-actions">
+      <button class="btn btn-outline-neon" type="submit">Filter</button>
+      {% if filters['q'] or filters['category'] != 'all' %}
+        <a class="btn btn-quiet-sm" href="{{ url_for('admin_words') }}">Reset</a>
+      {% endif %}
+    </div>
+  </form>
+</section>
+
+<section class="panel history-panel">
+  <div class="panel-heading compact">
+    <div><div class="eyebrow">CUSTOM ENTRIES</div><h2>Added words</h2></div>
+    <span class="mini-tag">{{ custom|length }} MATCHING</span>
+  </div>
+  <div class="table-responsive">
+    <table class="table dark-table align-middle mb-0">
+      <thead><tr><th>Word</th><th>Category</th><th>Difficulty</th><th>Hint</th><th>Added</th><th>Action</th></tr></thead>
+      <tbody>
+        {% for item in custom %}
+          <tr>
+            <td class="mono-cell">{{ item['word']|upper }}</td>
+            <td>{{ item['category'] }}</td>
+            <td>{{ item['difficulty']|title }}</td>
+            <td>{{ item['hint'] }}</td>
+            <td class="mono-cell">{{ item['created_at'][:10] }}</td>
+            <td>
+              <form method="post" action="{{ url_for('admin_delete_word', word_id=item['id']) }}" onsubmit="return confirm('Remove this custom word from the pool?');">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="btn btn-danger-soft" type="submit">Remove</button>
+              </form>
+            </td>
+          </tr>
+        {% else %}
+          <tr class="empty-row"><td colspan="6">No custom words match your filter.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="panel history-panel">
+  <div class="panel-heading compact">
+    <div><div class="eyebrow">DEFAULT BASELINE</div><h2>Built-in words</h2></div>
+    <span class="mini-tag">{{ built_in|length }} PROTECTED</span>
+  </div>
+  <div class="table-responsive">
+    <table class="table dark-table align-middle mb-0">
+      <thead><tr><th>Word</th><th>Category</th><th>Difficulty</th><th>Hint</th></tr></thead>
+      <tbody>
+        {% for item in built_in %}
+          <tr>
+            <td class="mono-cell">{{ item['word']|upper }}</td>
+            <td>{{ item['category'] }}</td>
+            <td>{{ item['difficulty']|title }}</td>
+            <td>{{ item['hint'] }}</td>
+          </tr>
+        {% else %}
+          <tr class="empty-row"><td colspan="4">No built-in words match your filter.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

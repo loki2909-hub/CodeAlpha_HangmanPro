@@ -1,0 +1,88 @@
+{% extends 'base.html' %}
+{% block title %}Game history{% endblock %}
+{% block content %}
+<section class="page-heading">
+  <div>
+    <div class="eyebrow">PERSONAL ARCHIVE</div>
+    <h1>Game <span class="text-glow">history</span></h1>
+    <p>Every round you have played, filtered to your account only.</p>
+  </div>
+  <div class="heading-mark"><span class="pulse-dot"></span> {{ pagination['total'] }} ROUNDS</div>
+</section>
+
+<section class="panel history-panel">
+  <div class="panel-heading compact">
+    <div><div class="eyebrow">FILTER RESULTS</div><h2>Your games</h2></div>
+    <span class="mini-tag">SHOWING {{ pagination['start_idx'] }}–{{ pagination['end_idx'] }} OF {{ pagination['total'] }}</span>
+  </div>
+
+  <div class="filter-pills">
+    {% for value, label in [('all', 'All games'), ('won', 'Won'), ('lost', 'Lost'), ('active', 'Active')] %}
+      <a class="page-chip {{ 'active' if status_filter == value else '' }}" href="{{ url_for('player_history', status=value, per_page=per_page) }}">{{ label }}</a>
+    {% endfor %}
+  </div>
+
+  <div class="table-responsive">
+    <table class="table dark-table align-middle mb-0">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Word</th>
+          <th>Category</th>
+          <th>Difficulty</th>
+          <th>Status</th>
+          <th>Hints</th>
+          <th>Mistakes</th>
+          <th>Score</th>
+          <th>Started</th>
+          <th>Finished</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for game in games %}
+          <tr>
+            <td class="mono-cell">#{{ game['id'] }}</td>
+            <td class="mono-cell">{% if game['status'] == 'active' %}<span class="muted-inline">HIDDEN</span>{% else %}{{ game['word']|upper }}{% endif %}</td>
+            <td>{{ game['category'] }}{% if game['is_daily'] %} <span class="mini-badge badge-admin">DAILY</span>{% endif %}</td>
+            <td>{{ game['difficulty']|title }}</td>
+            <td><span class="result-tag {{ 'result-win' if game['status'] == 'won' else 'result-loss' if game['status'] == 'lost' else 'result-active' }}">{{ game['status']|upper }}</span></td>
+            <td class="mono-cell">{{ game['hints_used'] }}</td>
+            <td class="mono-cell">{{ game['incorrect_guesses'] }} / 6</td>
+            <td class="score-value">{{ game['score'] }}</td>
+            <td class="mono-cell">{{ game['started_at'][:16].replace('T', ' ') }}</td>
+            <td class="mono-cell">{{ game['finished_at'][:16].replace('T', ' ') if game['finished_at'] else '—' }}</td>
+            <td>
+              {% if game['status'] == 'active' %}
+                <a class="btn btn-action-soft" href="{{ url_for('daily_challenge') if game['is_daily'] else url_for('dashboard', resume=game['id']) }}#game-app">Continue →</a>
+              {% else %}
+                <span class="mono-cell">—</span>
+              {% endif %}
+            </td>
+          </tr>
+        {% else %}
+          <tr class="empty-row"><td colspan="11">No games found for this filter.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if pagination['total_pages'] > 1 %}
+    <nav class="admin-pagination" aria-label="Game history pagination">
+      {% if pagination['has_prev'] %}
+        <a class="page-chip" href="{{ url_for('player_history', status=status_filter, page=pagination['prev_page'], per_page=per_page) }}">← Prev</a>
+      {% else %}
+        <span class="page-chip disabled">← Prev</span>
+      {% endif %}
+      {% for num in pagination['pages'] %}
+        <a class="page-chip {{ 'active' if num == pagination['page'] else '' }}" href="{{ url_for('player_history', status=status_filter, page=num, per_page=per_page) }}">{{ num }}</a>
+      {% endfor %}
+      {% if pagination['has_next'] %}
+        <a class="page-chip" href="{{ url_for('player_history', status=status_filter, page=pagination['next_page'], per_page=per_page) }}">Next →</a>
+      {% else %}
+        <span class="page-chip disabled">Next →</span>
+      {% endif %}
+    </nav>
+  {% endif %}
+</section>
+{% endblock %}

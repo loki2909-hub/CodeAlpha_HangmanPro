@@ -1,0 +1,88 @@
+{% extends 'base.html' %}
+{% block title %}System health{% endblock %}
+{% block content %}
+<section class="page-heading">
+  <div>
+    <div class="eyebrow">INFRASTRUCTURE &amp; INBOX</div>
+    <h1>System <span class="text-glow">health</span></h1>
+    <p>Live SQLite integrity, table counts, runtime configuration, and user feedback inbox.</p>
+  </div>
+  <div class="heading-mark {{ 'admin-mark' if not integrity_ok else '' }}"><span class="pulse-dot"></span> {{ 'INTEGRITY OK' if integrity_ok and fk_errors == 0 else 'CHECK REQUIRED' }}</div>
+</section>
+
+<section class="metric-grid admin-metrics">
+  <article class="metric-card"><div class="metric-top"><span>SQLite size</span><i class="metric-icon cyan">◈</i></div><strong>{{ db_size_kb }} KB</strong><small>Integrity: {{ 'OK' if integrity_ok else 'ERROR' }}</small></article>
+  <article class="metric-card"><div class="metric-top"><span>Foreign keys</span><i class="metric-icon green">✓</i></div><strong>{{ fk_errors }}</strong><small>Violations detected</small></article>
+  <article class="metric-card"><div class="metric-top"><span>Runtime</span><i class="metric-icon purple">⚙</i></div><strong>Py {{ runtime['python'] }}</strong><small>Flask {{ runtime['flask'] }}</small></article>
+  <article class="metric-card"><div class="metric-top"><span>Cookie mode</span><i class="metric-icon amber">🔒</i></div><strong>{{ 'HTTPS' if runtime['cookie_secure'] else 'HTTP' }}</strong><small>HttpOnly · SameSite=Lax</small></article>
+  <article class="metric-card"><div class="metric-top"><span>Rate limit</span><i class="metric-icon">⛨</i></div><strong>{{ runtime['login_max_attempts'] }} tries</strong><small>{{ runtime['login_lockout_seconds'] }}s lockout</small></article>
+</section>
+
+<div class="profile-settings-grid">
+  <section class="panel">
+    <div class="panel-heading compact"><div><div class="eyebrow">DATABASE TABLES</div><h2>Row counts</h2></div></div>
+    <div class="table-responsive">
+      <table class="table dark-table align-middle mb-0">
+        <thead><tr><th>Table</th><th>Rows</th></tr></thead>
+        <tbody>
+          {% for name, count in table_counts.items() %}
+            <tr><td class="mono-cell">{{ name }}</td><td class="score-value">{{ count }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-heading compact"><div><div class="eyebrow">7-DAY REPORT</div><h2>Recent daily game volume</h2></div></div>
+    <div class="difficulty-chart">
+      {% set max_games = (activity_7d|map(attribute='games')|max) if activity_7d else 1 %}
+      {% for day in activity_7d %}
+        <div class="chart-row">
+          <span class="chart-label mono-cell">{{ day['day'] }}</span>
+          <div class="chart-track"><i class="chart-fill" style="width: {{ (day['games'] * 100 // max_games) if max_games else 0 }}%"></i></div>
+          <strong>{{ day['games'] }}</strong>
+          <small>{{ day['wins'] or 0 }} wins</small>
+        </div>
+      {% else %}
+        <p class="empty-state">No games recorded in the last 7 days.</p>
+      {% endfor %}
+    </div>
+  </section>
+</div>
+
+<section class="panel history-panel">
+  <div class="panel-heading compact">
+    <div><div class="eyebrow">CONTACT INBOX</div><h2>User messages</h2></div>
+    <span class="mini-tag">{{ messages|length }} LATEST</span>
+  </div>
+  <div class="table-responsive">
+    <table class="table dark-table align-middle mb-0">
+      <thead><tr><th>Date</th><th>From</th><th>Subject</th><th>Message</th><th>Status</th><th>Action</th></tr></thead>
+      <tbody>
+        {% for msg in messages %}
+          <tr>
+            <td class="mono-cell">{{ msg['created_at'][:10] }}</td>
+            <td>{{ msg['name'] }}<br><small class="mono-cell">{{ msg['email'] }}</small></td>
+            <td>{{ msg['subject'] }}</td>
+            <td class="wrap-cell">{{ msg['message'] }}</td>
+            <td><span class="result-tag {{ 'result-win' if msg['status'] == 'reviewed' else 'result-active' }}">{{ msg['status']|upper }}</span></td>
+            <td>
+              {% if msg['status'] == 'new' %}
+                <form method="post" action="{{ url_for('admin_review_message', msg_id=msg['id']) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button class="btn btn-ok-soft" type="submit">Mark reviewed</button>
+                </form>
+              {% else %}
+                <span class="mono-cell">Done</span>
+              {% endif %}
+            </td>
+          </tr>
+        {% else %}
+          <tr class="empty-row"><td colspan="6">No contact messages submitted yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

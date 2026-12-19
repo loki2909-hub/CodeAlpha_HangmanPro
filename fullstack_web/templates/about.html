@@ -1,0 +1,42 @@
+{% extends 'base.html' %}
+{% block title %}About & contact{% endblock %}
+{% block content %}
+<section class="page-heading">
+  <div>
+    <div class="eyebrow">ABOUT THE PROJECT</div>
+    <h1>Hangman <span class="text-glow">Pro</span></h1>
+    <p>Built for the CodeAlpha Python Programming Internship — console app, static preview, and full-stack web arena.</p>
+  </div>
+  {% if not current_user() %}
+    <a class="btn btn-quiet-sm" href="{{ url_for('index') }}">← Home</a>
+  {% endif %}
+</section>
+
+<div class="profile-settings-grid">
+  <section class="panel info-card">
+    <div class="panel-heading compact"><div><div class="eyebrow">ARCHITECTURE</div><h2>What powers Hangman Pro</h2></div></div>
+    <ul class="info-list">
+      <li><strong>Backend:</strong> Python 3 &amp; Flask 3.x with parameterized SQLite queries and foreign-key enforcement.</li>
+      <li><strong>Security:</strong> Werkzeug <code>scrypt</code> password hashing, CSRF protection on every state change, SQLite-backed login rate limiting, and backend role-based access control.</li>
+      <li><strong>Frontend:</strong> Responsive HTML5, CSS3, Bootstrap 5 grid/modals, and vanilla JavaScript game client with full keyboard accessibility.</li>
+      <li><strong>Companion Console App:</strong> The original standard-library CLI version in <code>src/</code> remains completely intact and independent.</li>
+    </ul>
+  </section>
+
+  <section class="panel">
+    <div class="panel-heading compact"><div><div class="eyebrow">FEEDBACK</div><h2>Contact &amp; bug reports</h2></div></div>
+    <form method="post" action="{{ url_for('submit_contact') }}" class="settings-form form-stack">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label class="field-label" for="contact-name">Your name</label>
+      <input class="form-control dark-control" id="contact-name" name="name" type="text" minlength="2" maxlength="80" required placeholder="Enter your name">
+      <label class="field-label" for="contact-email">Email address</label>
+      <input class="form-control dark-control" id="contact-email" name="email" type="email" maxlength="254" required placeholder="name@example.com">
+      <label class="field-label" for="contact-subject">Subject</label>
+      <input class="form-control dark-control" id="contact-subject" name="subject" type="text" minlength="3" maxlength="120" required placeholder="Feature idea, bug report, or feedback">
+      <label class="field-label" for="contact-message">Message</label>
+      <textarea class="form-control dark-control" id="contact-message" name="message" rows="4" minlength="10" maxlength="1500" required placeholder="Share your feedback (saved to the admin inbox)"></textarea>
+      <button class="btn btn-neon settings-submit" type="submit">Send message →</button>
+    </form>
+  </section>
+</div>
+{% endblock %}

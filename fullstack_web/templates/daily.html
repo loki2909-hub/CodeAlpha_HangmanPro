@@ -1,0 +1,84 @@
+{% extends 'base.html' %}
+{% block title %}Daily Challenge{% endblock %}
+{% block content %}
+<section class="page-heading">
+  <div>
+    <div class="eyebrow">DAILY CHALLENGE · {{ today }} (UTC)</div>
+    <h1>Today's <span class="text-glow">word</span></h1>
+    <p>One shared challenge every day. Win to claim +{{ bonus_points }} bonus points and the Daily Challenger badge.</p>
+  </div>
+  <div class="heading-mark admin-mark"><span class="pulse-dot"></span> {{ category|upper }} · {{ difficulty_tier|upper }}</div>
+</section>
+
+<section class="panel game-panel" id="game-app" data-daily="1">
+  <div class="panel-heading">
+    <div><div class="eyebrow">DAILY ARENA</div><h2>{{ today }} Challenge</h2><p>Same puzzle for all players · +{{ bonus_points }} bonus on win.</p></div>
+    <span class="round-pill" id="game-status">Preparing</span>
+  </div>
+  <div class="game-content">
+    <div class="drawing-wrap">
+      <svg id="hangman" class="hangman-svg" viewBox="0 0 220 205" role="img" aria-label="Hangman drawing">
+        <path class="gallows" d="M38 182h142M67 182V24h88v20"/>
+        <circle class="person-part" data-part="0" cx="155" cy="62" r="18"/>
+        <path class="person-part" data-part="1" d="M155 81v47"/>
+        <path class="person-part" data-part="2" d="m155 94-24 19"/>
+        <path class="person-part" data-part="3" d="m155 94 24 19"/>
+        <path class="person-part" data-part="4" d="m155 127-22 28"/>
+        <path class="person-part" data-part="5" d="m155 127 22 28"/>
+      </svg>
+      <div class="miss-counter"><span>MISSES</span><strong id="miss-count">0 / 6</strong></div>
+    </div>
+    <div class="puzzle-wrap">
+      <div class="category-line">CATEGORY <strong id="game-category">{{ category }}</strong><span id="game-difficulty">{{ difficulty_tier|upper }} · DAILY</span></div>
+      <div id="word-display" class="word-display" aria-live="polite"></div>
+      <p id="game-message" class="game-message">Loading today's Daily Challenge...</p>
+      <div class="keyboard" id="keyboard" aria-label="Letter keyboard"></div>
+      <div class="game-bottom">
+        <span>Type A–Z or choose a letter</span>
+        <button class="hint-button" id="hint-button" type="button">✧ <span id="hint-copy">Use hint</span></button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="panel history-panel">
+  <div class="panel-heading compact">
+    <div><div class="eyebrow">HISTORY</div><h2>Your past daily challenges</h2></div>
+    <span class="mini-tag">{{ past_daily|length }} RECORDED</span>
+  </div>
+  <div class="table-responsive">
+    <table class="table dark-table align-middle mb-0">
+      <thead><tr><th>Date</th><th>Category</th><th>Difficulty</th><th>Result</th><th>Mistakes</th><th>Hints</th><th>Score</th></tr></thead>
+      <tbody>
+        {% for row in past_daily %}
+          <tr>
+            <td class="mono-cell">{{ row['challenge_date'] }}</td>
+            <td>{{ row['category'] }}</td>
+            <td>{{ row['difficulty']|title }}</td>
+            <td><span class="result-tag {{ 'result-win' if row['status'] == 'won' else 'result-loss' if row['status'] == 'lost' else 'result-active' }}">{{ row['status']|upper }}</span></td>
+            <td class="mono-cell">{{ row['incorrect_guesses'] }} / 6</td>
+            <td class="mono-cell">{{ row['hints_used'] }}</td>
+            <td class="score-value">{{ row['score'] }}</td>
+          </tr>
+        {% else %}
+          <tr class="empty-row"><td colspan="7">No Daily Challenges completed yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<div class="result-overlay" id="result-modal" aria-hidden="true">
+  <section class="result-dialog" role="dialog" aria-modal="true" aria-labelledby="result-title">
+    <div class="result-icon" id="result-icon">✓</div>
+    <div class="eyebrow">DAILY COMPLETE</div>
+    <h2 id="result-title">Daily conquered</h2>
+    <p id="result-copy"></p>
+    <strong class="result-points" id="result-points">0 <small>POINTS</small></strong>
+    <a class="btn btn-neon" href="{{ url_for('dashboard') }}">Go to Arena <span>→</span></a>
+    <button class="text-button" id="close-result" type="button">Close</button>
+  </section>
+</div>
+<div id="game-toast" class="toast-message" role="status" aria-live="polite"></div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='game.js') }}"></script>{% endblock %}

@@ -1,0 +1,178 @@
+{% extends 'base.html' %}
+{% block title %}Manage users{% endblock %}
+{% block content %}
+<section class="page-heading">
+  <div>
+    <div class="eyebrow">ACCOUNT MANAGEMENT</div>
+    <h1>All <span class="text-glow">users</span></h1>
+    <p>Search, sort, inspect details, manage roles, suspend or activate access, and reset passwords.</p>
+  </div>
+  <div class="heading-mark admin-mark"><span class="pulse-dot"></span> {{ pagination['total'] }} MATCHING</div>
+</section>
+
+<section class="panel history-panel">
+  <div class="panel-heading compact">
+    <div><div class="eyebrow">USER DIRECTORY</div><h2>Accounts</h2></div>
+    <span class="mini-tag">SHOWING {{ pagination['start_idx'] }}–{{ pagination['end_idx'] }} OF {{ pagination['total'] }}</span>
+  </div>
+
+  <form method="get" action="{{ url_for('admin_users') }}" class="admin-toolbar">
+    <div class="control-group filter-search">
+      <label for="user-q">SEARCH</label>
+      <input id="user-q" class="form-control dark-control dark-input-sm" type="search" name="q" value="{{ filters['q'] }}" placeholder="Username or email">
+    </div>
+    <div class="control-group">
+      <label for="user-role">ROLE</label>
+      <select id="user-role" name="role" class="form-select dark-select">
+        <option value="all" {{ 'selected' if filters['role'] == 'all' else '' }}>All roles</option>
+        <option value="user" {{ 'selected' if filters['role'] == 'user' else '' }}>Players</option>
+        <option value="admin" {{ 'selected' if filters['role'] == 'admin' else '' }}>Admins</option>
+      </select>
+    </div>
+    <div class="control-group">
+      <label for="user-status">STATUS</label>
+      <select id="user-status" name="status" class="form-select dark-select">
+        <option value="all" {{ 'selected' if filters['status'] == 'all' else '' }}>All statuses</option>
+        <option value="active" {{ 'selected' if filters['status'] == 'active' else '' }}>Active</option>
+        <option value="suspended" {{ 'selected' if filters['status'] == 'suspended' else '' }}>Suspended</option>
+      </select>
+    </div>
+    <div class="control-group">
+      <label for="user-sort">SORT</label>
+      <select id="user-sort" name="sort" class="form-select dark-select">
+        <option value="newest" {{ 'selected' if filters['sort'] == 'newest' else '' }}>Newest first</option>
+        <option value="oldest" {{ 'selected' if filters['sort'] == 'oldest' else '' }}>Oldest first</option>
+        <option value="username" {{ 'selected' if filters['sort'] == 'username' else '' }}>Username A–Z</option>
+        <option value="games" {{ 'selected' if filters['sort'] == 'games' else '' }}>Most games</option>
+      </select>
+    </div>
+    <div class="control-group">
+      <label for="user-per-page">PER PAGE</label>
+      <select id="user-per-page" name="per_page" class="form-select dark-select dark-select-xs">
+        {% for size in [10, 15, 25, 50] %}
+          <option value="{{ size }}" {{ 'selected' if filters['per_page'] == size else '' }}>{{ size }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="filter-actions">
+      <button class="btn btn-outline-neon" type="submit">Apply</button>
+      {% if filters['q'] or filters['role'] != 'all' or filters['status'] != 'all' or filters['sort'] != 'newest' %}
+        <a class="btn btn-quiet-sm" href="{{ url_for('admin_users') }}">Reset</a>
+      {% endif %}
+    </div>
+  </form>
+
+  <div class="table-responsive">
+    <table class="table dark-table align-middle mb-0">
+      <thead>
+        <tr>
+          <th>User</th>
+          <th>Email</th>
+          <th>Role</th>
+          <th>Status</th>
+          <th>Joined</th>
+          <th>Games</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for account in users %}
+          {% set is_self = account['id'] == g.user['id'] %}
+          <tr>
+            <td>
+              <a class="leader-player" href="{{ url_for('admin_user_detail', user_id=account['id']) }}">
+                <span class="mini-avatar">{{ account['username'][0]|upper }}</span>
+                <span>{{ account['username'] }}{% if is_self %} <span class="you-tag">YOU</span>{% endif %}</span>
+              </a>
+            </td>
+            <td>{{ account['email'] }}</td>
+            <td><span class="mini-badge {{ 'badge-admin' if account['role'] == 'admin' else 'badge-user' }}">{{ account['role']|upper }}</span></td>
+            <td>
+              {% if account['is_active'] %}
+                <span class="result-tag result-win">ACTIVE</span>
+              {% else %}
+                <span class="result-tag result-loss">SUSPENDED</span>
+              {% endif %}
+            </td>
+            <td class="mono-cell">{{ account['created_at'][:10] }}</td>
+            <td class="mono-cell">{{ account['game_count'] }}</td>
+            <td>
+              <div class="row-actions">
+                <a class="btn btn-quiet-xs" href="{{ url_for('admin_user_detail', user_id=account['id']) }}">Details</a>
+                {% if not is_self %}
+                  <form method="post" action="{{ url_for('admin_update_user_role', user_id=account['id']) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="role" value="{{ 'user' if account['role'] == 'admin' else 'admin' }}">
+                    <button class="btn btn-action-soft" type="submit">{{ 'Demote' if account['role'] == 'admin' else 'Promote' }}</button>
+                  </form>
+                  <form method="post" action="{{ url_for('admin_update_user_status', user_id=account['id']) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="action" value="{{ 'suspend' if account['is_active'] else 'activate' }}">
+                    <button class="btn {{ 'btn-warn-soft' if account['is_active'] else 'btn-ok-soft' }}" type="submit">{{ 'Suspend' if account['is_active'] else 'Activate' }}</button>
+                  </form>
+                {% endif %}
+                <button class="btn btn-action-soft" type="button" data-bs-toggle="modal" data-bs-target="#resetModal{{ account['id'] }}">Reset password</button>
+                {% if not is_self %}
+                  <form method="post" action="{{ url_for('admin_delete_user', user_id=account['id']) }}" onsubmit="return confirm('Remove this account and its game history? This cannot be undone.');">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button class="btn btn-danger-soft" type="submit">Remove</button>
+                  </form>
+                {% endif %}
+              </div>
+            </td>
+          </tr>
+        {% else %}
+          <tr class="empty-row"><td colspan="7">No accounts matched your filters.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if pagination['total_pages'] > 1 %}
+    <nav class="admin-pagination" aria-label="Users pagination">
+      {% if pagination['has_prev'] %}
+        <a class="page-chip" href="{{ url_for('admin_users', page=pagination['prev_page'], q=filters['q'], role=filters['role'], status=filters['status'], sort=filters['sort'], per_page=filters['per_page']) }}">← Prev</a>
+      {% else %}
+        <span class="page-chip disabled">← Prev</span>
+      {% endif %}
+      {% for num in pagination['pages'] %}
+        <a class="page-chip {{ 'active' if num == pagination['page'] else '' }}" href="{{ url_for('admin_users', page=num, q=filters['q'], role=filters['role'], status=filters['status'], sort=filters['sort'], per_page=filters['per_page']) }}">{{ num }}</a>
+      {% endfor %}
+      {% if pagination['has_next'] %}
+        <a class="page-chip" href="{{ url_for('admin_users', page=pagination['next_page'], q=filters['q'], role=filters['role'], status=filters['status'], sort=filters['sort'], per_page=filters['per_page']) }}">Next →</a>
+      {% else %}
+        <span class="page-chip disabled">Next →</span>
+      {% endif %}
+    </nav>
+  {% endif %}
+</section>
+
+{% for account in users %}
+<div class="modal fade" id="resetModal{{ account['id'] }}" tabindex="-1" aria-labelledby="resetModalLabel{{ account['id'] }}" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content dark-modal">
+      <div class="modal-header">
+        <div>
+          <div class="eyebrow">CREDENTIAL RESET</div>
+          <h2 class="modal-title" id="resetModalLabel{{ account['id'] }}">Reset password for {{ account['username'] }}</h2>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <form method="post" action="{{ url_for('admin_reset_user_password', user_id=account['id']) }}">
+        <div class="modal-body form-stack">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <label class="field-label" for="new-pw-{{ account['id'] }}">New password</label>
+          <input class="form-control dark-control" id="new-pw-{{ account['id'] }}" name="new_password" type="password" minlength="12" maxlength="128" autocomplete="new-password" required placeholder="At least 12 characters">
+          <label class="field-label" for="confirm-pw-{{ account['id'] }}">Confirm password</label>
+          <input class="form-control dark-control" id="confirm-pw-{{ account['id'] }}" name="confirm_password" type="password" minlength="12" maxlength="128" autocomplete="new-password" required placeholder="Enter it again">
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-quiet-sm" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-neon">Update password</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endfor %}
+{% endblock %}

@@ -1,0 +1,78 @@
+{% extends 'base.html' %}
+{% block title %}Player statistics{% endblock %}
+{% block content %}
+<section class="page-heading">
+  <div>
+    <div class="eyebrow">PERFORMANCE ANALYTICS</div>
+    <h1>Your <span class="text-glow">statistics</span></h1>
+    <p>Detailed breakdown across difficulties, categories, streaks, and badges.</p>
+  </div>
+  <div class="heading-mark"><span class="pulse-dot"></span> {% if player_rank %}RANK #{{ player_rank }} / {{ ranked_total }}{% else %}UNRANKED{% endif %}</div>
+</section>
+
+<section class="metric-grid admin-metrics">
+  <article class="metric-card"><div class="metric-top"><span>Completed</span><i class="metric-icon">⌁</i></div><strong>{{ stats['completed'] }}</strong><small>{{ stats['active'] }} active</small></article>
+  <article class="metric-card"><div class="metric-top"><span>Wins / Losses</span><i class="metric-icon green">✓</i></div><strong>{{ stats['wins'] }} / {{ stats['losses'] }}</strong><small>{{ stats['win_rate'] }}% win rate</small></article>
+  <article class="metric-card"><div class="metric-top"><span>Total score</span><i class="metric-icon purple">✦</i></div><strong>{{ stats['total_score'] }}</strong><small>Avg {{ stats['avg_score'] }} / round</small></article>
+  <article class="metric-card"><div class="metric-top"><span>Best score</span><i class="metric-icon cyan">↗</i></div><strong>{{ stats['best_score'] }}</strong><small>Personal record</small></article>
+  <article class="metric-card"><div class="metric-top"><span>Best streak</span><i class="metric-icon amber">⚡</i></div><strong>{{ stats['best_streak'] }}</strong><small>Current: {{ stats['current_streak'] }}</small></article>
+</section>
+
+<div class="profile-settings-grid">
+  <section class="panel">
+    <div class="panel-heading compact">
+      <div><div class="eyebrow">BY TIER</div><h2>Difficulty performance</h2></div>
+    </div>
+    <div class="difficulty-chart">
+      {% for row in stats['difficulty_stats'] %}
+        {% set rate = (row['wins'] * 100 // row['games']) if row['games'] else 0 %}
+        <div class="chart-row">
+          <span class="chart-label">{{ row['difficulty']|title }}</span>
+          <div class="chart-track"><i class="chart-fill chart-{{ row['difficulty'] }}" style="width: {{ rate }}%"></i></div>
+          <strong>{{ rate }}%</strong>
+          <small>{{ row['wins'] }}/{{ row['games'] }}</small>
+        </div>
+      {% else %}
+        <p class="empty-state">Complete a round to unlock difficulty stats.</p>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-heading compact">
+      <div><div class="eyebrow">BY THEME</div><h2>Category performance</h2></div>
+    </div>
+    <div class="difficulty-chart">
+      {% for row in stats['category_stats'] %}
+        {% set rate = (row['wins'] * 100 // row['games']) if row['games'] else 0 %}
+        <div class="chart-row">
+          <span class="chart-label">{{ row['category'] }}</span>
+          <div class="chart-track"><i class="chart-fill" style="width: {{ rate }}%"></i></div>
+          <strong>{{ rate }}%</strong>
+          <small>{{ row['wins'] }}/{{ row['games'] }}</small>
+        </div>
+      {% else %}
+        <p class="empty-state">Complete a round to unlock category stats.</p>
+      {% endfor %}
+    </div>
+  </section>
+</div>
+
+<section class="panel history-panel">
+  <div class="panel-heading compact">
+    <div><div class="eyebrow">MILESTONES</div><h2>Achievements &amp; badges</h2></div>
+    <span class="mini-tag">{{ stats['unlocked_count'] }} / {{ stats['achievements']|length }} UNLOCKED</span>
+  </div>
+  <div class="badge-grid">
+    {% for badge in stats['achievements'] %}
+      <article class="achievement-card {{ 'unlocked' if badge['unlocked'] else 'locked' }}">
+        <span class="achievement-icon">{{ badge['icon'] }}</span>
+        <div>
+          <strong>{{ badge['title'] }}</strong>
+          <small>{{ badge['desc'] }}</small>
+        </div>
+      </article>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}
